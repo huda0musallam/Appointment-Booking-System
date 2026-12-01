@@ -86,7 +86,7 @@ The data model includes users, specializations, doctors, weekly availability, do
 
 ## API
 
-All endpoints are under `/api` and exchange JSON. A success is `{ "data": ... }`. A failure is `{ "error": { "code", "message", "fields"? } }`, where `code` is a stable identifier, `message` is Arabic text safe to show the user, and `fields` lists per-field validation messages. The session is an httpOnly cookie set by register and login, so browser requests from the same site are authenticated automatically.
+All endpoints are under `/api` and exchange JSON. A success is `{ "data": ... }`. A failure is `{ "error": { "code", "message", "fields"? } }`, where `code` is a stable identifier, `message` is English text safe to show the user, and `fields` lists per-field validation messages. The session is an httpOnly cookie set by register and login, so browser requests from the same site are authenticated automatically.
 
 | Method           | Endpoint                                         | Who       | Purpose                                                 |
 | ---------------- | ------------------------------------------------ | --------- | ------------------------------------------------------- |

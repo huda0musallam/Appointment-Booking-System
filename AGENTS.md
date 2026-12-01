@@ -131,9 +131,8 @@ Next.js 16
    validation, or database logic.
    Appointment slots and clinic schedule
 
-- Each appointment slot is 20 minutes. This is the team's latest
-  agreed decision and supersedes the older 15-minute value in the
-  initial draft.
+- Each appointment slot is 15 minutes. This is the team's current
+  agreed decision and supersedes earlier duration values.
 - All doctors have a lunch break from 13:00 to 14:00. No
   appointment slot may be generated or booked during this break.
 - Use the clinic's local time for user-facing schedules. Store
@@ -152,15 +151,16 @@ Next.js 16
 - A booking is valid only when the doctor is active and the requested
   slot is in the future and inside that doctor's availability.
 - One doctor slot can be booked by one patient only.
-- A patient cannot have overlapping appointments, even with different
-  doctors.
+- Neither a doctor nor a patient may have overlapping active
+  appointments. Patient overlap checks include appointments with
+  different doctors.
 - A patient may have multiple appointments if their times do not
   overlap.
 - The server must derive the patient identity from the authenticated
   session. Never trust a client-supplied patientId.
 - When another request wins the same slot, return 409 Conflict. The
-  UI should display: "هذا الموعد لم يعد متاحاً، يرجى اختيار وقت
-  آخر".
+  UI should display: "This appointment is no longer available. Please
+  choose another time."
   Cancellation rules
 - A patient may cancel their own booking only when at least 12
   hours remain before its start time.
@@ -222,7 +222,7 @@ Next.js 16
 - dayOfWeek
 - startTime
 - endTime
-- slotDurationMinutes --- 20 under the latest team decision
+- slotDurationMinutes --- 15 under the latest team decision
   Availability represents a repeating weekly schedule. Date-specific slots
   are derived from this schedule and filtered by bookings, past times,
   lunch break, and any approved time-off rules.
@@ -258,7 +258,9 @@ Next.js 16
   must allow a cancelled slot to be booked again. Use a partial unique
   index that excludes CANCELLED rows, implemented through a Prisma
   migration with raw SQL if necessary.
-- Also check that the patient has no overlapping active appointment.
+- Prevent overlapping active intervals for both the doctor and patient.
+  Enforce this under concurrent requests with database constraints and
+  transaction-based booking logic, not check-then-insert alone.
 - Handle database uniqueness/conflict errors and return 409 Conflict
   for a slot that has already been taken.
 - Never return a success response until the database transaction has
@@ -330,9 +332,8 @@ API implementation rules:
   implementation is part of the completed task.
 
 10. Frontend and UX guidance
-    The interface language is Arabic. Use right-to-left layout where
-    appropriate and ensure forms, navigation, dates, and status labels work
-    correctly in RTL.
+    The interface language is English. Use a left-to-right layout and ensure
+    forms, navigation, dates, and status labels work correctly.
 
 Design direction:
 
@@ -341,14 +342,15 @@ Design direction:
 - Secondary Teal: #19766E
 - Background: #F7FAFC
 - White cards and a calm red for alerts.
-- Use Cairo or Tajawal for Arabic text, with a suitable font for
-  English text.
+- Use a legible Latin-script font such as Inter or the system sans-serif
+  stack. Do not add Arabic text to the interface.
 - Mobile-first responsive layouts.
   Expected pages:
 - Header: logo/name, navigation to doctors and specializations,
   login/account menu.
-- Home: headline such as "احجز موعدك الطبي بسهولة", search,
-  specializations, featured doctors, booking steps.
+- Home: use an English headline such as "Book your medical appointment
+  with ease", with search, specializations, featured doctors, and booking
+  steps.
 - Doctors listing: doctor cards with name, specialization, experience,
   fee, and view/book actions.
 - Doctor details: bio, specialization, experience, fee, date and time
@@ -490,7 +492,7 @@ Branches:
 9. Authentication, sessions, and role-based authorization.
 10. Specializations and doctors listing/details.
 11. Weekly availability and date-specific slot generation, including
-    20-minute slots and the 13:00--14:00 lunch break.
+    15-minute slots and the 13:00--14:00 lunch break.
 12. Booking creation with transaction-based double-booking protection.
 13. Patient appointment list and cancellation with the 12-hour rule.
 14. Simple doctor dashboard.
@@ -512,7 +514,7 @@ Branches:
 1. A new patient can register and log in.
 1. A logged-in patient can browse specializations and doctors.
 1. A patient can view available slots for a doctor on a selected date.
-1. Slots are 20 minutes long and none are offered during 13:00--14:00.
+1. Slots are 15 minutes long and none are offered during 13:00--14:00.
 1. A patient can book an available future slot successfully.
 1. A booked slot no longer appears as available.
 1. Two concurrent requests for the same slot result in one success and
@@ -543,6 +545,14 @@ Branches:
 - Which email provider will deliver password-reset links? Until one is
   chosen, the link is only written to the server console in
   development (src/lib/auth/reset-delivery.ts).
+- Slot duration is not settled. This file says 15 minutes, but the
+  backend implements 20: SLOT_DURATION_MINUTES in src/lib/clinic.ts, the
+  Availability default in the contract, and a database check that every
+  appointment lasts 20 minutes. The 15-minute migration
+  (20261201T1019_availability_slots_15_minutes) is on disk but not
+  applied, and the database is on the 20-minute branch
+  (20261201T1113_booking_rules). The team lead must choose one value
+  before this is merged; switching needs a new migration.
 
 Decided since the initial specification:
 
@@ -566,8 +576,8 @@ Decided since the initial specification:
 - Commands/checks that were run and their actual results.
 - Any remaining issues, blockers, or decisions needed from the team.
   When giving terminal commands to the user, explain briefly what each
-  command does and why it is needed. Use Arabic for explanations unless
-  the team requests another language.
+  command does and why it is needed. Use English for explanations and
+  project documentation.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
