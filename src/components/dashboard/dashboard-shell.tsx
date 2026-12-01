@@ -14,24 +14,33 @@ type DashboardShellProps = {
   name: string;
   navItems: DashboardNavItem[];
   children: ReactNode;
+  showDemoNotice?: boolean;
 };
 
-export function DashboardShell({ role, name, navItems, children }: DashboardShellProps) {
+export function DashboardShell({
+  role,
+  name,
+  navItems,
+  children,
+  showDemoNotice = true,
+}: DashboardShellProps) {
   return (
     <main className="min-h-full bg-muted/40">
       <div className="mx-auto max-w-7xl px-gutter py-8 sm:px-6 lg:px-8">
-        <div
-          className="mb-6 flex items-start gap-3 rounded-md border border-brand-aqua/50 bg-accent px-4 py-3 text-sm text-accent-foreground"
-          role="note"
-        >
-          <Badge variant="outline" className="shrink-0 rounded-sm border-current">
-            DEMO
-          </Badge>
-          <p>
-            Example data only. This {role.toLowerCase()} preview is not protected by role-based
-            access or connected to a backend; changes are not saved.
-          </p>
-        </div>
+        {showDemoNotice && (
+          <div
+            className="mb-6 flex items-start gap-3 rounded-md border border-brand-aqua/50 bg-accent px-4 py-3 text-sm text-accent-foreground"
+            role="note"
+          >
+            <Badge variant="outline" className="shrink-0 rounded-sm border-current">
+              DEMO
+            </Badge>
+            <p>
+              Example data only. This {role.toLowerCase()} preview is not protected by role-based
+              access or connected to a backend; changes are not saved.
+            </p>
+          </div>
+        )}
 
         <div className="grid gap-6 lg:grid-cols-[15rem_minmax(0,1fr)]">
           <aside className="self-start rounded-md border border-border bg-sidebar p-3 lg:sticky lg:top-6">
