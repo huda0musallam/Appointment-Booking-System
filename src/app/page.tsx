@@ -83,10 +83,10 @@ export default function Home() {
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link
-              href="#specialties"
+              href="/booking"
               className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-primary px-5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             >
-              Explore specialties
+              Book Appointment
               <ArrowRight size={17} aria-hidden="true" />
             </Link>
             <Link
