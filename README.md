@@ -57,16 +57,20 @@ The Prisma 8 data contract is at `src/prisma/contract.prisma`. After editing it,
 npm run contract:emit
 ```
 
-The initial migration has been planned offline at `migrations/app/20261201T0959_initial`. Planning assumed an empty database and did not contact Neon. Before applying it, configure both URLs in `.env` and verify that the development database is empty. Then apply and check the database:
+The initial migration at `migrations/app/20261201T0959_initial` was previously confirmed as applied to the Neon development database with `npm run db:status`; the local migration reference points to that contract. The `.env` in this workspace currently has placeholder URLs, so the live database status cannot be rechecked here. Configure valid pooled and direct URLs before running database commands.
+
+The current contract sets the weekly availability default to 15 minutes. The non-destructive follow-up migration is `migrations/app/20261201T1019_availability_slots_15_minutes`; review its one default-change operation before applying it to the development database. Never rewrite an applied migration or run migrations against production.
 
 ```bash
+npm run db:status
+npm run db:migrate -- --show
 npm run db:migrate -- --yes
 npm run db:status
 ```
 
-Do not run migration commands with placeholder URLs or against production. Commit migration files with the contract change. The migration has not been applied because no real Neon connection is configured.
+Do not run migration commands with placeholder URLs or against production. Commit the new migration with the contract change. The 15-minute migration remains unapplied until valid Neon URLs are restored and the live migration route has been reviewed.
 
-The data model includes users, specializations, doctors, weekly availability, doctor time off, and appointments. Availability uses 20-minute slots. Slot generation must exclude 13:00–14:00 lunch, time off, and times outside weekly hours. Booking logic must prevent patient and doctor overlaps, including concurrent requests. Cancellation is allowed only at least 12 hours before the appointment; cancelling a future booking returns that slot to availability. Exact doctor/start-time duplicates have a contract-level unique constraint. Interval-overlap protection and a 20-minute duration check require database constraints in the initial migration and transactional booking logic. The team must also settle the clinic time zone before implementing weekly schedules.
+The data model includes users, specializations, doctors, weekly availability, doctor time off, and appointments. Availability uses 15-minute slots. Slot generation must exclude the fixed 13:00–14:00 lunch break, time off, and times outside weekly hours. No appointment may overlap another active appointment for the same doctor or patient. Enforce those conflicts under concurrent requests in database transactions and constraints. Cancellation is allowed only when at least 12 hours remain before the appointment; a cancelled future slot becomes available again. The team must also settle the clinic time zone before implementing weekly schedules.
 
 ## Project structure
 

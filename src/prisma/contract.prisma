@@ -59,7 +59,7 @@ model Availability {
   dayOfWeek            Int
   startTime            Time
   endTime              Time
-  slotDurationMinutes  Int    @default(20)
+  slotDurationMinutes  Int    @default(15)
   doctor               Doctor @relation(fields: [doctorId], references: [id], onDelete: Cascade)
 
   @@unique([doctorId, dayOfWeek, startTime])
