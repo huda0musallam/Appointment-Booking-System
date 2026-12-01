@@ -41,35 +41,44 @@ The system supports three roles:
 - Language: TypeScript
 - UI and API: one Next.js application at the repository root
 - Styling: Tailwind CSS 4
-- API: Next.js Route Handlers under app/api
+- API: Next.js Route Handlers under src/app/api
 - Database: Neon PostgreSQL (shared cloud database; do not set up a
   separate local PostgreSQL database unless explicitly requested)
-- ORM: Prisma 7.10.1
+- ORM: Prisma ORM 8 release candidate (@prisma/orm-postgres), not
+  Prisma 7
 - Validation: Zod 4
 - Deployment target: Vercel for the application and Neon for the
   database
-- Authentication: secure sessions; provider/implementation is still a
-  team decision
+- Authentication: built into the app, with no external provider. Email
+  and password, scrypt password hashes, and a session held in a signed
+  httpOnly cookie (see src/lib/auth).
   Do not introduce a second frontend/backend application, another ORM,
   another styling framework, or a new authentication provider without
   approval from the team lead.
 
 4. Repository structure
-   The application lives at the repository root. There is no separate
-   frontend/, backend/, or src/ application directory.
+   One Next.js application lives at the repository root, with its source
+   under src/. There are no separate frontend/ or backend/ applications.
 
-Expected structure:
-app/
-api/ Route Handlers, grouped by endpoint
-generated/
-prisma/ Generated Prisma Client (git-ignored)
-lib/ Shared server-side helpers
-api.ts Shared API response/helpers, including notImplemented()
-prisma/
-schema.prisma Prisma data models and relations
-prisma7.config.ts Prisma CLI configuration
-public/ Static assets
-.env.example Environment variable names and placeholders
+Current structure:
+
+- src/app/ --- pages, layouts, and global styles
+- src/app/api/ --- Route Handlers, one folder per endpoint
+- src/lib/ --- shared code: api.ts (response and error helpers),
+  validation.ts (Zod schemas), clinic.ts (clinic rules and time zone),
+  slots.ts (slot generation)
+- src/lib/auth/ --- password hashing, signed tokens, sessions
+- src/lib/server/ --- database access and business logic used by the
+  Route Handlers
+- src/prisma/ --- contract.prisma (data model), the emitted contract.json
+  and contract.d.ts, and db.ts (database client)
+- migrations/ --- Prisma migration packages and contract snapshots
+- scripts/seed.ts --- demo data
+- tests/e2e/ --- end-to-end acceptance tests
+- prisma.config.ts --- Prisma CLI configuration
+- public/ --- static assets
+- .env.example --- environment variable names and placeholders
+
 Before creating a new folder or moving files, inspect the existing
 repository. Do not reorganize the project structure just for preference. 5. Important installed-version rules
 The installed versions are newer than many online examples. Check the
@@ -86,24 +95,30 @@ Next.js 16
   parameters.
 - Keep server-only logic on the server. Never expose secrets or
   privileged database operations to client components.
-  Prisma 7.10.1
-- Keep prisma and @prisma/client pinned to the team's selected
-  compatible version. Do not run a bare npm install prisma or
-  upgrade to an unapproved latest release.
-- Prisma CLI configuration is in prisma7.config.ts.
-- The database connection URL for the CLI/migrations is configured
-  there, not in schema.prisma.
-- Use DIRECT_URL for Prisma CLI migrations.
-- The application uses the pooled DATABASE_URL through a PostgreSQL
-  driver adapter: @prisma/adapter-pg and pg. Confirm these
-  dependencies and the existing adapter setup before changing database
-  initialization.
-- The generator is prisma-client, with output at
-  app/generated/prisma.
-- Import the generated client from the configured output path. Do not
-  assume imports should come from @prisma/client.
-- After schema changes, follow the project's migration workflow and
-  regenerate the client as required.
+  Prisma ORM 8 (release candidate)
+- This is not Prisma 7: there is no schema.prisma, no PrismaClient, no
+  @prisma/client, and no prisma generate. Most online examples do not
+  apply. Read the guide that ships with the installed package first:
+  node_modules/@prisma/orm-postgres/skills/prisma-8/SKILL.md and its
+  references/ folder.
+- Keep prisma and @prisma/orm-postgres at the versions in package.json.
+  Do not upgrade them without approval.
+- The data model is src/prisma/contract.prisma. After editing it, run
+  npm run contract:emit to refresh contract.json and contract.d.ts, and
+  commit all three.
+- Schema changes reach the database through migrations: npm run db:plan
+  -- --name <change> writes a migration package, npm run db:migrate
+  applies it, npm run db:status shows what is applied. Never edit a
+  migration that has already been applied, and never reset the shared
+  database.
+- Prisma CLI configuration is in prisma.config.ts and uses DIRECT_URL.
+  The application connects with the pooled DATABASE_URL in
+  src/prisma/db.ts.
+- Query through db.orm.public.<Model> (import db from src/prisma/db).
+  Inside db.transaction(async (tx) => ...) send every query through tx.
+- On Windows, run Prisma CLI commands from a path that starts with an
+  upper-case drive letter (C:\...); a lower-case c:\ makes the CLI fail
+  with CLI.CONFIG_UNREADABLE.
   Zod 4 and Tailwind CSS 4
 - Use the installed major versions and their matching APIs.
 - Do not copy examples that target older major versions without
@@ -116,14 +131,15 @@ Next.js 16
    validation, or database logic.
    Appointment slots and clinic schedule
 
-- Each appointment slot is 20 minutes. This is the team's latest
-  agreed decision and supersedes the older 15-minute value in the
-  initial draft.
+- Each appointment slot is 15 minutes. This is the team's current
+  agreed decision and supersedes earlier duration values.
 - All doctors have a lunch break from 13:00 to 14:00. No
   appointment slot may be generated or booked during this break.
 - Use the clinic's local time for user-facing schedules. Store
   date-time values in UTC and convert carefully at the application
-  boundary.
+  boundary. The clinic time zone is Asia/Riyadh (UTC+3), set in
+  src/lib/clinic.ts. Availability.dayOfWeek uses 0 = Sunday through
+  6 = Saturday.
 - Generate slots from a doctor's availability, then remove past slots,
   booked slots, and slots that overlap the lunch break or other
   unavailable periods.
@@ -135,15 +151,16 @@ Next.js 16
 - A booking is valid only when the doctor is active and the requested
   slot is in the future and inside that doctor's availability.
 - One doctor slot can be booked by one patient only.
-- A patient cannot have overlapping appointments, even with different
-  doctors.
+- Neither a doctor nor a patient may have overlapping active
+  appointments. Patient overlap checks include appointments with
+  different doctors.
 - A patient may have multiple appointments if their times do not
   overlap.
 - The server must derive the patient identity from the authenticated
   session. Never trust a client-supplied patientId.
 - When another request wins the same slot, return 409 Conflict. The
-  UI should display: "هذا الموعد لم يعد متاحاً، يرجى اختيار وقت
-  آخر".
+  UI should display: "This appointment is no longer available. Please
+  choose another time."
   Cancellation rules
 - A patient may cancel their own booking only when at least 12
   hours remain before its start time.
@@ -205,7 +222,7 @@ Next.js 16
 - dayOfWeek
 - startTime
 - endTime
-- slotDurationMinutes --- 20 under the latest team decision
+- slotDurationMinutes --- 15 under the latest team decision
   Availability represents a repeating weekly schedule. Date-specific slots
   are derived from this schedule and filtered by bookings, past times,
   lunch break, and any approved time-off rules.
@@ -241,7 +258,9 @@ Next.js 16
   must allow a cancelled slot to be booked again. Use a partial unique
   index that excludes CANCELLED rows, implemented through a Prisma
   migration with raw SQL if necessary.
-- Also check that the patient has no overlapping active appointment.
+- Prevent overlapping active intervals for both the doctor and patient.
+  Enforce this under concurrent requests with database constraints and
+  transaction-based booking logic, not check-then-insert alone.
 - Handle database uniqueness/conflict errors and return 409 Conflict
   for a slot that has already been taken.
 - Never return a success response until the database transaction has
@@ -313,9 +332,8 @@ API implementation rules:
   implementation is part of the completed task.
 
 10. Frontend and UX guidance
-    The interface language is Arabic. Use right-to-left layout where
-    appropriate and ensure forms, navigation, dates, and status labels work
-    correctly in RTL.
+    The interface language is English. Use a left-to-right layout and ensure
+    forms, navigation, dates, and status labels work correctly.
 
 Design direction:
 
@@ -324,14 +342,15 @@ Design direction:
 - Secondary Teal: #19766E
 - Background: #F7FAFC
 - White cards and a calm red for alerts.
-- Use Cairo or Tajawal for Arabic text, with a suitable font for
-  English text.
+- Use a legible Latin-script font such as Inter or the system sans-serif
+  stack. Do not add Arabic text to the interface.
 - Mobile-first responsive layouts.
   Expected pages:
 - Header: logo/name, navigation to doctors and specializations,
   login/account menu.
-- Home: headline such as "احجز موعدك الطبي بسهولة", search,
-  specializations, featured doctors, booking steps.
+- Home: use an English headline such as "Book your medical appointment
+  with ease", with search, specializations, featured doctors, and booking
+  steps.
 - Doctors listing: doctor cards with name, specialization, experience,
   fee, and view/book actions.
 - Doctor details: bio, specialization, experience, fee, date and time
@@ -381,8 +400,9 @@ Design direction:
 Expected variables:
 DATABASE_URL="<NEON_POOLED_CONNECTION_STRING>"
 DIRECT_URL="<NEON_DIRECT_CONNECTION_STRING>"
-AUTH_SECRET="<LONG_RANDOM_SECRET>"
+AUTH_SECRET="<LONG_RANDOM_SECRET>" (at least 32 characters)
 NEXT_PUBLIC_APP_URL="http://localhost:3000"
+SEED_PASSWORD="<PASSWORD_FOR_DEMO_ACCOUNTS>" (development only)
 Rules:
 
 - Never commit .env or real credentials.
@@ -427,8 +447,14 @@ Branches:
     npm run dev
     npm run build
     npm run lint
-    npx prisma validate
-    npx prisma generate
+    npm run typecheck
+    npm test
+    npm run test:e2e
+    npm run contract:emit
+    npm run db:plan
+    npm run db:migrate
+    npm run db:status
+    npm run db:seed
     Purpose:
 
 - npm install: installs dependencies from the project manifest and
@@ -436,21 +462,29 @@ Branches:
 - npm run dev: starts the local development server.
 - npm run build: checks and builds the production application.
 - npm run lint: runs ESLint.
-- npx prisma validate: validates the Prisma schema and
-  configuration.
-- npx prisma generate: regenerates Prisma Client after schema
-  changes.
+- npm run typecheck: generates Next.js route types, then type-checks.
+- npm test: unit tests (Node's built-in test runner) for the pure
+  rules: slots, clinic time, passwords, tokens.
+- npm run test:e2e: end-to-end acceptance tests against a running
+  server (npm run dev) and the real database; needs npm run db:seed
+  first. They delete the rows they create.
+- npm run contract:emit: regenerates contract.json and contract.d.ts
+  after editing contract.prisma.
+- npm run db:plan / db:migrate / db:status: plan, apply, and inspect
+  migrations.
+- npm run db:seed: adds demo specializations, doctors, an admin, and a
+  patient. Safe to run again.
   Before finishing a task:
 
 1. Run the most relevant checks available.
 2. Run lint and build when practical and when the project state
    permits.
-3. Validate the Prisma schema after schema changes.
+3. Re-emit the contract and plan a migration after data model changes.
 4. Test the affected endpoint or user flow when possible.
 5. Report exactly which commands ran and whether they passed.
 6. Mention checks that could not be run and why.
-   There is no test runner in the initial project setup. Do not claim
-   automated tests exist unless the team adds and configures one.
+   Tests use Node's built-in runner (node --test); no test library is
+   installed. Add a test with the code it covers.
 7. MVP priorities
    Implement in this order unless the team lead gives a different task
    order:
@@ -458,7 +492,7 @@ Branches:
 9. Authentication, sessions, and role-based authorization.
 10. Specializations and doctors listing/details.
 11. Weekly availability and date-specific slot generation, including
-    20-minute slots and the 13:00--14:00 lunch break.
+    15-minute slots and the 13:00--14:00 lunch break.
 12. Booking creation with transaction-based double-booking protection.
 13. Patient appointment list and cancellation with the 12-hour rule.
 14. Simple doctor dashboard.
@@ -480,7 +514,7 @@ Branches:
 1. A new patient can register and log in.
 1. A logged-in patient can browse specializations and doctors.
 1. A patient can view available slots for a doctor on a selected date.
-1. Slots are 20 minutes long and none are offered during 13:00--14:00.
+1. Slots are 15 minutes long and none are offered during 13:00--14:00.
 1. A patient can book an available future slot successfully.
 1. A booked slot no longer appears as available.
 1. Two concurrent requests for the same slot result in one success and
@@ -507,9 +541,28 @@ Branches:
 - Does each doctor have exactly one specialization in the first
   version?
 - Can doctors edit their own availability, or can only admins edit it?
-- Which authentication solution/provider will be used?
-- Is a DoctorTimeOff table required for holidays and exceptions, or
-  will it be postponed?
+  (Today only an admin can, through the admin doctor endpoints.)
+- Which email provider will deliver password-reset links? Until one is
+  chosen, the link is only written to the server console in
+  development (src/lib/auth/reset-delivery.ts).
+- Slot duration is not settled. This file says 15 minutes, but the
+  backend implements 20: SLOT_DURATION_MINUTES in src/lib/clinic.ts, the
+  Availability default in the contract, and a database check that every
+  appointment lasts 20 minutes. The 15-minute migration
+  (20261201T1019_availability_slots_15_minutes) is on disk but not
+  applied, and the database is on the 20-minute branch
+  (20261201T1113_booking_rules). The team lead must choose one value
+  before this is merged; switching needs a new migration.
+
+Decided since the initial specification:
+
+- Authentication is built into the app: email and password with
+  signed-cookie sessions, no external provider.
+- The clinic time zone is Asia/Riyadh.
+- The DoctorTimeOff table exists and slot generation respects it, but
+  no endpoint manages it yet.
+- Removing a doctor deactivates them (isActive = false) instead of
+  deleting the row, so appointment history is kept.
   If a new team decision is made, update the relevant project
   documentation and this file so that agents do not follow conflicting
   rules.
@@ -523,5 +576,15 @@ Branches:
 - Commands/checks that were run and their actual results.
 - Any remaining issues, blockers, or decisions needed from the team.
   When giving terminal commands to the user, explain briefly what each
-  command does and why it is needed. Use Arabic for explanations unless
-  the team requests another language.
+  command does and why it is needed. Use English for explanations and
+  project documentation.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->

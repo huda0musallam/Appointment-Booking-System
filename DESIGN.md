@@ -130,6 +130,8 @@ Protected dedicated page, not a modal. Use a four-step stepper with Back and Con
 3. **Date & time**: choose a future date, fetch available slots for selected doctor and date, choose one time. Display clinic timezone. Default slot duration is 15 minutes per current project decision; use backend availability as authoritative. No hardcoded production slots.
 4. **Review & confirm**: show specialty, doctor, date, time and fee; allow going back; submit once. No payment or doctor approval step.
 
+Scheduling rules: appointments are 15 minutes. Every doctor has a fixed 13:00–14:00 lunch break, and no appointment may overlap it. Do not offer or book a slot that overlaps another active appointment for the same doctor or patient. The server and database must prevent concurrent double booking. Cancellation is allowed only when at least 12 hours remain before the appointment; a cancelled future slot becomes available again.
+
 After server success show “Appointment confirmed” and navigate or provide a clear action to `/patient/appointments`. On HTTP 409 show “This appointment is no longer available. Please choose another time.” Refresh availability, clear invalid slot and return to date/time step. Handle network errors, empty results, expired session and validation without losing unrelated selections where feasible.
 
 Authentication flow: Home → `/booking` → if unauthenticated, `/login?redirect=/booking` → login or register → `/booking`. Preserve the safe internal redirect across authentication links. Validate redirect destinations to avoid open redirects. Authenticated patients go directly to booking; doctor/admin accounts must not be allowed to book as patients. Server-side authorization is mandatory.
@@ -234,4 +236,4 @@ Read CLAUDE.md and DESIGN.md before coding. Follow existing repository conventio
 
 ## 14. Open decisions
 
-The project document contains a 15-minute default and a later unresolved 30-minute question; this design uses 15 minutes provisionally and defers to backend configuration. Same-specialty repeat booking, doctor availability editing and authentication provider remain team decisions. Suggested wordmark/tagline, exact neutral/dark tokens, spacing and responsive dimensions are design defaults introduced here. No logo image is included. Contrast and implementation must be verified in the running application.
+Appointment duration is 15 minutes for all doctors, with no appointments overlapping the fixed 13:00–14:00 lunch break. Same-specialty repeat booking, doctor availability editing and authentication provider remain team decisions. Suggested wordmark/tagline, exact neutral/dark tokens, spacing and responsive dimensions are design defaults introduced here. No logo image is included. Contrast and implementation must be verified in the running application.

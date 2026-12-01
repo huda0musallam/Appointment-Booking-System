@@ -1,0 +1,38 @@
+[
+  {
+    "id": "setDefault.Availability.slotDurationMinutes",
+    "label": "Set default on \"Availability\".\"slotDurationMinutes\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "slotDurationMinutes",
+        "table": "Availability"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"slotDurationMinutes\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Availability",
+          "slotDurationMinutes"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"slotDurationMinutes\" on \"Availability\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "set default on \"slotDurationMinutes\"",
+        "sql": "ALTER TABLE \"public\".\"Availability\" ALTER COLUMN \"slotDurationMinutes\" SET DEFAULT 15"
+      }
+    ],
+    "postcheck": []
+  }
+]

@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'75633024c7a25fbc4ab0a47906ed928e9912982b9a6826e0adc0d04ca8a8ff4e'>;
+  StorageHashBase<'0d4b0c647e27f377896ba50a21ab3ac81d36c6dfa7d47ef296a12aded97fe96f'>;
 export type ExecutionHash =
   ExecutionHashBase<'e1f0462634171fa2bafb7d17c8aa6a8b2d1d62d72cf626aada1c85a4c5afed4e'>;
 export type ProfileHash =
@@ -495,7 +495,7 @@ type ContractBase = Omit<
                 };
               };
               primaryKey: { readonly columns: readonly ['id'] };
-              uniques: readonly [{ readonly columns: readonly ['doctorId', 'startAt'] }];
+              uniques: readonly [];
               indexes: readonly [
                 {
                   readonly name: 'Appointment_doctorId_idx_04369053';
@@ -520,6 +520,13 @@ type ContractBase = Omit<
                   readonly prefix: 'Appointment_patientId_startAt_endAt_idx';
                   readonly columns: readonly ['patientId', 'startAt', 'endAt'];
                   readonly unique: false;
+                },
+                {
+                  readonly name: 'appointment_doctor_slot_active_5fc481ee';
+                  readonly prefix: 'appointment_doctor_slot_active';
+                  readonly columns: readonly ['doctorId', 'startAt'];
+                  readonly where: "status <> 'CANCELLED'";
+                  readonly unique: true;
                 },
               ];
               foreignKeys: readonly [
@@ -624,7 +631,7 @@ type ContractBase = Omit<
                 readonly bio: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
-                  readonly nullable: false;
+                  readonly nullable: true;
                   readonly many: false;
                 };
                 readonly consultationFee: {
@@ -847,6 +854,10 @@ type ContractBase = Omit<
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
                   readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', 'PATIENT'>;
+                  };
                   readonly many: false;
                 };
                 readonly updatedAt: {
@@ -1052,7 +1063,7 @@ type ContractBase = Omit<
           readonly Doctor: {
             readonly fields: {
               readonly bio: {
-                readonly nullable: false;
+                readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
               readonly consultationFee: {

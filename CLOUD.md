@@ -6,7 +6,7 @@ This file summarizes the team spec ("Project Specification — Team Working Docu
 
 ## Working with the user
 
-- Reply in Arabic.
+- Reply in English.
 - The user is learning: explain what each step does and why, not only the result.
 
 ## Tech stack
@@ -98,12 +98,13 @@ All accounts live in `Users`, distinguished by `role`. A doctor's professional d
 - Booking is direct and instant; no doctor approval.
 - A booking is created only if the doctor is active and the slot is inside the doctor's availability and in the future.
 - Slot duration is 15 minutes for every doctor in the first version.
+- Every doctor has a fixed 13:00–14:00 lunch break. No slot may overlap that break.
 - One slot can be held by one patient only.
-- A patient cannot hold overlapping appointments, even with different doctors.
+- Neither doctors nor patients can have overlapping active appointments. Patient overlap checks include appointments with different doctors.
 - A patient may hold several appointments, in different specializations and at different times.
 - Cancellation is allowed only when 12 hours or more remain before the start time. After cancellation the slot becomes available again if it is still in the future and inside the doctor's availability.
 - Forgot password: request a secure reset link/token from the login page, then set a new password.
-- When a booking fails because someone else got the slot first, the UI shows a popup: "هذا الموعد لم يعد متاحاً، يرجى اختيار وقت آخر".
+- When another patient books the selected slot first, show: "This appointment is no longer available. Please choose another time."
 
 ## Preventing double booking
 
@@ -111,12 +112,13 @@ This is the core of the project and of the demo.
 
 - The first request that succeeds in the database gets the slot. The second gets `409 Conflict`.
 - Create the booking inside a PostgreSQL transaction.
-- Enforce uniqueness in the database: at least a unique constraint on `doctorId + startAt` (slots are fixed and do not overlap).
-- Also check on the server that the patient has no overlapping appointment.
+- Enforce doctor and patient interval conflicts in the database and booking transaction. Slot generation uses 15-minute intervals, but conflicts must be checked by actual appointment ranges.
+- Enforce uniqueness for active doctor slots so concurrent requests cannot double book.
+- Also check that the patient has no overlapping active appointment.
 - Do **not** rely on check-then-insert alone: two requests can both read the slot as free at the same moment.
 - Do not rely on the UI hiding a booked slot; the server and database confirm success.
 
-Implication to handle: cancelled appointments stay in the table and their slot must be bookable again, so the unique constraint has to ignore `CANCELLED` rows (a partial unique index, written as raw SQL in a Prisma migration).
+Implication to handle: cancelled appointments stay in the table and their future slot must be bookable again, so active-booking constraints must exclude `CANCELLED` rows (for example, a partial unique index or exclusion constraint written as raw SQL in a Prisma migration).
 
 ## Booking flow
 
@@ -176,17 +178,17 @@ Expected status codes: `401` for a guest trying to book, `403` for a wrong role,
 
 ## UI/UX
 
-Modern, calm, trustworthy medical look. Simple and fast, with the booking button and appointment status standing out. The interface is in Arabic.
+Modern, calm, trustworthy medical look. Simple and fast, with the booking button and appointment status standing out. The interface is in English and uses a left-to-right layout.
 
 - Colors: primary Deep Navy `#17324D`, secondary Teal `#19766E`, background `#F7FAFC`, white cards, a calm red for alerts.
-- Font: Cairo or Tajawal, with a matching font for English text.
+- Font: Use a legible Latin-script font such as Inter or the system sans-serif stack.
 - Mobile-first: one-column cards on phones; simplified tables or cards on small screens.
 - States to design for every data view: loading, empty (no slots), error, booking success, booking failure (slot taken or unavailable).
 
 Pages:
 
 - **Header** — logo and name, links to doctors and specializations, login or account menu.
-- **Home** — clear headline (e.g. "احجز موعدك الطبي بسهولة"), search box, specializations, featured doctors, booking steps.
+- **Home** — clear headline (for example, "Book your medical appointment with ease"), search box, specializations, featured doctors, and booking steps.
 - **Doctors listing** — cards with photo, name, specialization, years of experience, fee, view profile / book button.
 - **Doctor details** — bio, specialization, experience, fee, date and time picker.
 - **Booking confirmation** — summary of doctor, specialization, date, time, then a clear confirm button.
