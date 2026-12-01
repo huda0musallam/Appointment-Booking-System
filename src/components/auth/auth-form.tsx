@@ -3,8 +3,9 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { AlertCircle, ArrowLeft, CheckCircle2 } from 'lucide-react';
-import { AuthServiceUnavailableError } from '@/services/auth';
+import { AuthServiceError } from '@/services/auth';
 import * as authService from '@/services/auth';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardTitle } from '@/components/ui/card';
@@ -42,14 +43,17 @@ type AuthFormProps = {
 };
 
 export function AuthForm({ mode, token }: AuthFormProps) {
+  const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [validationMessage, setValidationMessage] = useState('');
+  const [successMessage, setSuccessMessage] = useState('');
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setErrorMessage('');
     setValidationMessage('');
+    setSuccessMessage('');
 
     const formData = new FormData(event.currentTarget);
     const email = String(formData.get('email') ?? '').trim();
@@ -97,9 +101,17 @@ export function AuthForm({ mode, token }: AuthFormProps) {
       } else if (token) {
         await authService.resetPassword({ token, password });
       }
+      if (mode === 'login' || mode === 'register') {
+        router.replace('/patient/appointments');
+        router.refresh();
+      } else if (mode === 'reset-password') {
+        router.replace('/login');
+      } else if (mode === 'forgot-password') {
+        setSuccessMessage('If this email is registered, a password reset message is on its way.');
+      }
     } catch (error) {
       setErrorMessage(
-        error instanceof AuthServiceUnavailableError
+        error instanceof AuthServiceError
           ? error.message
           : 'Something went wrong. Please try again later.',
       );
@@ -170,8 +182,7 @@ export function AuthForm({ mode, token }: AuthFormProps) {
 
           <div className="mt-5 flex gap-2 rounded-md border border-border bg-background p-3 text-xs leading-5 text-muted-foreground">
             <AlertCircle className="mt-0.5 shrink-0 text-brand-teal" size={16} aria-hidden="true" />
-            Authentication is not connected yet. Forms are validated, but no account or email action
-            will be performed.
+            Sign in or create a patient account to manage your appointments.
           </div>
 
           <form className="mt-6 space-y-4" onSubmit={handleSubmit}>
@@ -195,6 +206,11 @@ export function AuthForm({ mode, token }: AuthFormProps) {
               <p className="flex gap-2 text-sm leading-5 text-destructive" role="alert">
                 <AlertCircle size={17} className="mt-0.5 shrink-0" aria-hidden="true" />
                 {errorMessage}
+              </p>
+            )}
+            {successMessage && (
+              <p className="text-sm text-brand-teal" role="status">
+                {successMessage}
               </p>
             )}
             <Button className="w-full" type="submit" loading={isSubmitting}>

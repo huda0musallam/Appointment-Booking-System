@@ -3,7 +3,6 @@
 import { useState } from 'react';
 import { BookingServiceError, cancelAppointment } from '@/services/bookingService';
 import type { Appointment } from '@/types/booking';
-import { getDoctor, getSpecialty } from '@/services/bookingService';
 
 type Props = {
   appointment: Appointment;
@@ -18,13 +17,16 @@ function formatDate(value: string): string {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
+    timeZone: 'Asia/Riyadh',
   }).format(new Date(value));
 }
 
 function formatTime(value: string): string {
-  return new Intl.DateTimeFormat('en', { hour: 'numeric', minute: '2-digit' }).format(
-    new Date(value),
-  );
+  return new Intl.DateTimeFormat('en', {
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZone: 'Asia/Riyadh',
+  }).format(new Date(value));
 }
 
 function statusStyle(status: Appointment['status']): { label: string; className: string } {
@@ -51,12 +53,8 @@ export function PatientAppointmentCard({ appointment, now, onCancelled, onUnauth
   const [dialogOpen, setDialogOpen] = useState(false);
   const [isCancelling, setIsCancelling] = useState(false);
   const [error, setError] = useState('');
-  const doctor = getDoctor(appointment.doctorId);
-  const specialty = getSpecialty(appointment.specialtyId);
-  const cancellable =
-    appointment.status === 'BOOKED' &&
-    now > 0 &&
-    new Date(appointment.startAt).getTime() - now >= 12 * 60 * 60 * 1000;
+  const doctor = appointment.doctor;
+  const cancellable = appointment.status === 'BOOKED' && appointment.canCancel;
   const status = statusStyle(appointment.status);
 
   async function confirmCancellation() {
@@ -82,17 +80,23 @@ export function PatientAppointmentCard({ appointment, now, onCancelled, onUnauth
       <article className="rounded-lg border border-[#DCE6E6] bg-white p-5 dark:border-[#344A51] dark:bg-[#192A30] sm:p-6">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
           <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-[#E0F2F2] text-sm font-bold text-[#005B5B] dark:bg-[#203D40] dark:text-[#A0E2E2]">
-            {doctor?.initials ?? 'DR'}
+            {doctor.name
+              .trim()
+              .split(/\s+/)
+              .slice(-2)
+              .map((part) => part[0] ?? '')
+              .join('')
+              .toLocaleUpperCase()}
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h3 className="font-semibold">{doctor?.name ?? 'Doctor'}</h3>
+              <h3 className="font-semibold">{doctor.name}</h3>
               <span className={`rounded px-2 py-1 text-xs font-medium ${status.className}`}>
                 {status.label}
               </span>
             </div>
             <p className="mt-1 text-sm text-[#526C70] dark:text-[#ADC2C5]">
-              {specialty?.name ?? 'Specialty'}
+              {doctor.specialization.name}
             </p>
             <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm text-[#526C70] dark:text-[#ADC2C5]">
               <span>{formatDate(appointment.startAt)}</span>
@@ -146,9 +150,8 @@ export function PatientAppointmentCard({ appointment, now, onCancelled, onUnauth
               id={`cancel-description-${appointment.id}`}
               className="mt-2 text-sm leading-6 text-[#526C70] dark:text-[#ADC2C5]"
             >
-              Your appointment with {doctor?.name ?? 'your doctor'} on{' '}
-              {formatDate(appointment.startAt)} at {formatTime(appointment.startAt)} will be
-              cancelled.
+              Your appointment with {doctor.name} on {formatDate(appointment.startAt)} at{' '}
+              {formatTime(appointment.startAt)} will be cancelled.
             </p>
             {error && (
               <p role="alert" className="mt-3 text-sm text-[#B42332] dark:text-[#FF9CA5]">

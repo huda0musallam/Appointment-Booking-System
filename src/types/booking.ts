@@ -1,7 +1,7 @@
 export type Specialty = {
   id: string;
   name: string;
-  description: string;
+  description: string | null;
   icon: string;
 };
 
@@ -18,13 +18,27 @@ export type Doctor = {
 
 export type AppointmentStatus = 'BOOKED' | 'COMPLETED' | 'CANCELLED';
 
+export type Slot = {
+  startAt: string;
+  endAt: string;
+  time: string;
+};
+
+export type AppointmentDoctor = {
+  id: string;
+  name: string;
+  consultationFee: number;
+  specialization: { id: string; name: string };
+};
+
 export type Appointment = {
   id: string;
   doctorId: string;
-  specialtyId: string;
   startAt: string;
   endAt: string;
   status: AppointmentStatus;
+  canCancel: boolean;
+  doctor: AppointmentDoctor;
 };
 
 export type BookingSelection = {

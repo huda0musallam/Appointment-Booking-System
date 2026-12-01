@@ -18,33 +18,53 @@ export type PasswordResetInput = {
   password: string;
 };
 
-export class AuthServiceUnavailableError extends Error {
-  constructor() {
-    super('Authentication is not connected yet. No account or email action was performed.');
-    this.name = 'AuthServiceUnavailableError';
+export class AuthServiceError extends Error {
+  constructor(
+    message: string,
+    public readonly status: number,
+  ) {
+    super(message);
+    this.name = 'AuthServiceError';
   }
 }
 
-function notConnected(): never {
-  throw new AuthServiceUnavailableError();
+async function post(path: string, body: object): Promise<void> {
+  let response: Response;
+  try {
+    response = await fetch(path, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+  } catch {
+    throw new AuthServiceError('We could not reach the account service. Please try again.', 0);
+  }
+
+  if (response.ok) return;
+  const payload: unknown = await response.json().catch(() => null);
+  const message =
+    typeof payload === 'object' && payload !== null && 'error' in payload
+      ? (payload as { error?: { message?: string } }).error?.message
+      : undefined;
+  throw new AuthServiceError(
+    message ?? 'The account service could not complete your request.',
+    response.status,
+  );
 }
 
-export async function login(input: LoginInput): Promise<void> {
-  void input;
-  notConnected();
+export function login(input: LoginInput): Promise<void> {
+  return post('/api/auth/login', input);
 }
 
-export async function register(input: RegisterInput): Promise<void> {
-  void input;
-  notConnected();
+export function register(input: RegisterInput): Promise<void> {
+  return post('/api/auth/register', input);
 }
 
-export async function requestPasswordReset(input: PasswordResetRequest): Promise<void> {
-  void input;
-  notConnected();
+export function requestPasswordReset(input: PasswordResetRequest): Promise<void> {
+  return post('/api/auth/forgot-password', input);
 }
 
-export async function resetPassword(input: PasswordResetInput): Promise<void> {
-  void input;
-  notConnected();
+export function resetPassword(input: PasswordResetInput): Promise<void> {
+  return post('/api/auth/reset-password', input);
 }
