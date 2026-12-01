@@ -98,6 +98,14 @@ export function BookingWizard() {
     setStep((current) => Math.max(0, current - 1));
   }
 
+  function resetWizard() {
+    setStep(0);
+    setSelection(emptySelection);
+    setSlots([]);
+    setIsLoadingSlots(false);
+    setError('');
+  }
+
   async function confirmBooking() {
     if (!selection.specialtyId || !selection.doctorId || !selection.date || !selection.time) {
       setError('Please complete each step before confirming.');
@@ -112,6 +120,7 @@ export function BookingWizard() {
         date: selection.date,
         time: selection.time,
       });
+      resetWizard();
       window.sessionStorage.setItem('cura.booking.notice', 'Your appointment is confirmed.');
       router.push('/patient/appointments');
     } catch (caught) {

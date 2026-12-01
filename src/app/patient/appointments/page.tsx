@@ -83,6 +83,10 @@ export default function PatientAppointmentsPage() {
     void refresh();
   }
 
+  function startNewAppointment() {
+    window.sessionStorage.removeItem('cura.booking.notice');
+  }
+
   return (
     <main className="min-h-screen bg-[#F7FAFA] text-[#243B40] dark:bg-[#101C20] dark:text-[#E8F2F2]">
       <header className="border-b border-[#DCE6E6] bg-white dark:border-[#344A51] dark:bg-[#142329]">
@@ -96,6 +100,7 @@ export default function PatientAppointmentsPage() {
           <nav className="flex items-center gap-5 text-sm" aria-label="Patient navigation">
             <Link
               href="/booking"
+              onClick={startNewAppointment}
               className="font-medium text-[#526C70] hover:text-[#005B5B] dark:text-[#ADC2C5] dark:hover:text-[#69C3C5]"
             >
               Book appointment
@@ -117,6 +122,7 @@ export default function PatientAppointmentsPage() {
           </div>
           <Link
             href="/booking"
+            onClick={startNewAppointment}
             className="inline-flex min-h-11 items-center justify-center rounded-md bg-[#005B5B] px-5 text-sm font-semibold text-white dark:bg-[#69C3C5] dark:text-[#10282A]"
           >
             Book appointment
