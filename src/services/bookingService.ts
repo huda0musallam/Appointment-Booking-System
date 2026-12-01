@@ -1,4 +1,4 @@
-import type { Appointment, Doctor, Slot, Specialty } from '@/types/booking';
+import type { Appointment, Doctor, DoctorAppointment, Slot, Specialty } from '@/types/booking';
 
 type ApiEnvelope<T> = { data: T };
 type ApiErrorBody = { error?: { message?: string } };
@@ -108,6 +108,11 @@ export async function loadTimeSlots(date: string, doctorId: string): Promise<Slo
 
 export async function listAppointments(): Promise<Appointment[]> {
   const result = await request<{ appointments: Appointment[] }>('/api/appointments/my');
+  return result.appointments;
+}
+
+export async function listDoctorAppointments(): Promise<DoctorAppointment[]> {
+  const result = await request<{ appointments: DoctorAppointment[] }>('/api/doctor/appointments');
   return result.appointments;
 }
 

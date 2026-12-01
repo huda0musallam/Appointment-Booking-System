@@ -18,6 +18,14 @@ export type Doctor = {
 
 export type AppointmentStatus = 'BOOKED' | 'COMPLETED' | 'CANCELLED';
 
+export type DoctorAppointment = {
+  id: string;
+  startAt: string;
+  endAt: string;
+  status: AppointmentStatus;
+  patient: { id: string; name: string; phone: string | null };
+};
+
 export type Slot = {
   startAt: string;
   endAt: string;

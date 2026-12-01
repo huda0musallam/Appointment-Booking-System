@@ -1,12 +1,73 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Menu, X } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { logout, getCurrentUser, getDashboardPath, type AuthUser } from '@/services/auth';
 import { ThemeToggle } from '@/components/theme/theme-toggle';
 
 export function SiteHeader() {
+  const router = useRouter();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [isSessionChecked, setIsSessionChecked] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [authError, setAuthError] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    function restoreSession() {
+      void getCurrentUser()
+        .then((currentUser) => {
+          if (active) {
+            setUser(currentUser);
+            setAuthError('');
+          }
+        })
+        .catch((error: unknown) => {
+          if (active) {
+            setAuthError(
+              error instanceof Error ? error.message : 'We could not restore your account session.',
+            );
+          }
+        })
+        .finally(() => {
+          if (active) setIsSessionChecked(true);
+        });
+    }
+    restoreSession();
+    window.addEventListener('cura:auth-changed', restoreSession);
+    return () => {
+      active = false;
+      window.removeEventListener('cura:auth-changed', restoreSession);
+    };
+  }, []);
+
+  async function handleLogout() {
+    setIsLoggingOut(true);
+    setAuthError('');
+    try {
+      await logout();
+      setUser(null);
+      setIsMenuOpen(false);
+      router.replace('/');
+      router.refresh();
+    } catch (error) {
+      setAuthError(
+        error instanceof Error ? error.message : 'We could not sign you out. Please try again.',
+      );
+    } finally {
+      setIsLoggingOut(false);
+    }
+  }
+
+  const dashboardLink = user ? getDashboardPath(user.role) : '/login';
+  const accountLabel = user
+    ? user.role === 'PATIENT'
+      ? 'My appointments'
+      : `${user.role === 'DOCTOR' ? 'Doctor' : 'Admin'} dashboard`
+    : 'Sign in';
 
   return (
     <header className="sticky top-0 z-50 border-b border-border bg-background">
@@ -34,12 +95,30 @@ export function SiteHeader() {
           >
             Doctors
           </Link>
-          <Link
-            href="/login"
-            className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-          >
-            Sign in
-          </Link>
+          {isSessionChecked ? (
+            <>
+              <Link
+                href={dashboardLink}
+                className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+              >
+                {user?.name ?? accountLabel}
+              </Link>
+              {user && (
+                <button
+                  type="button"
+                  onClick={() => void handleLogout()}
+                  disabled={isLoggingOut}
+                  className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground disabled:opacity-60"
+                >
+                  {isLoggingOut ? 'Signing out…' : 'Log out'}
+                </button>
+              )}
+            </>
+          ) : (
+            <span role="status" className="text-sm text-muted-foreground">
+              Checking account…
+            </span>
+          )}
         </nav>
         <div className="flex items-center gap-2">
           <button
@@ -71,7 +150,7 @@ export function SiteHeader() {
               { label: 'Find Doctors', href: '/#doctors' },
               { label: 'Specialties', href: '/#specialties' },
               { label: 'About Us', href: '/#why-cura' },
-              { label: 'Login / Sign Up', href: '/login' },
+              { label: accountLabel, href: dashboardLink },
             ].map((item) => (
               <Link
                 key={item.label}
@@ -82,8 +161,26 @@ export function SiteHeader() {
                 {item.label}
               </Link>
             ))}
+            {user && (
+              <button
+                type="button"
+                onClick={() => void handleLogout()}
+                disabled={isLoggingOut}
+                className="flex min-h-11 items-center rounded-md px-3 text-left text-sm font-medium text-foreground hover:bg-accent disabled:opacity-60"
+              >
+                {isLoggingOut ? 'Signing out…' : 'Log out'}
+              </button>
+            )}
           </div>
         </nav>
+      )}
+      {authError && (
+        <p
+          role="alert"
+          className="border-t border-destructive/30 px-4 py-2 text-center text-xs text-destructive"
+        >
+          {authError}
+        </p>
       )}
     </header>
   );
