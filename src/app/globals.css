@@ -78,6 +78,11 @@
   --sidebar-accent-foreground: #a0e2e2;
   --sidebar-border: #344a51;
   --sidebar-ring: #69c3c5;
+  --brand-lavender: #d9c5e0;
+  --brand-muted-purple: #b9abc9;
+  --brand-aqua: #69c3c5;
+  --brand-teal: #69c3c5;
+  --brand-deep-teal: #69c3c5;
   --shadow-card-value: 0 1px 2px rgb(0 0 0 / 20%);
   --shadow-floating-value: 0 12px 32px rgb(0 0 0 / 32%);
 }
@@ -114,6 +119,11 @@
     --sidebar-accent-foreground: #a0e2e2;
     --sidebar-border: #344a51;
     --sidebar-ring: #69c3c5;
+    --brand-lavender: #d9c5e0;
+    --brand-muted-purple: #b9abc9;
+    --brand-aqua: #69c3c5;
+    --brand-teal: #69c3c5;
+    --brand-deep-teal: #69c3c5;
     --shadow-card-value: 0 1px 2px rgb(0 0 0 / 20%);
     --shadow-floating-value: 0 12px 32px rgb(0 0 0 / 32%);
   }

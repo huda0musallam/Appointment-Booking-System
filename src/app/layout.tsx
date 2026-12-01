@@ -23,7 +23,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body className="flex min-h-full flex-col">
         <ThemeProvider>
           <SiteHeader />
-          <div className="flex-1">{children}</div>
+          <div className="flex-1 bg-background text-foreground">{children}</div>
           <SiteFooter />
         </ThemeProvider>
       </body>

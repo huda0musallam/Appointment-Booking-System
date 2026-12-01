@@ -1,11 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { AlertCircle, ArrowLeft, CheckCircle2 } from 'lucide-react';
-import { AuthServiceError } from '@/services/auth';
+import { AuthServiceError, getCurrentUser, getDashboardPath } from '@/services/auth';
 import * as authService from '@/services/auth';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardTitle } from '@/components/ui/card';
@@ -48,6 +48,25 @@ export function AuthForm({ mode, token }: AuthFormProps) {
   const [errorMessage, setErrorMessage] = useState('');
   const [validationMessage, setValidationMessage] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
+
+  useEffect(() => {
+    if (mode !== 'login' && mode !== 'register') return;
+    let active = true;
+    void getCurrentUser()
+      .then((user) => {
+        if (active && user) router.replace(getDashboardPath(user.role));
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setErrorMessage(
+            error instanceof Error ? error.message : 'We could not restore your account session.',
+          );
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [mode, router]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -92,17 +111,18 @@ export function AuthForm({ mode, token }: AuthFormProps) {
     setIsSubmitting(true);
 
     try {
+      let signedInUser: Awaited<ReturnType<typeof authService.login>> | null = null;
       if (mode === 'login') {
-        await authService.login({ email, password });
+        signedInUser = await authService.login({ email, password });
       } else if (mode === 'register') {
-        await authService.register({ name, email, password });
+        signedInUser = await authService.register({ name, email, password });
       } else if (mode === 'forgot-password') {
         await authService.requestPasswordReset({ email });
       } else if (token) {
         await authService.resetPassword({ token, password });
       }
-      if (mode === 'login' || mode === 'register') {
-        router.replace('/patient/appointments');
+      if ((mode === 'login' || mode === 'register') && signedInUser) {
+        router.replace(getDashboardPath(signedInUser.role));
         router.refresh();
       } else if (mode === 'reset-password') {
         router.replace('/login');
