@@ -16,11 +16,14 @@ if (!password || password.length < 8) {
 }
 
 const SPECIALIZATIONS = [
-  { name: 'طب القلب', description: 'تشخيص وعلاج أمراض القلب والأوعية الدموية' },
-  { name: 'طب الأطفال', description: 'رعاية صحة الأطفال من الولادة حتى المراهقة' },
-  { name: 'الأمراض الجلدية', description: 'علاج أمراض الجلد والشعر والأظافر' },
-  { name: 'جراحة العظام', description: 'علاج إصابات وأمراض العظام والمفاصل' },
-  { name: 'طب الأسنان', description: 'العناية بصحة الفم والأسنان' },
+  {
+    name: 'Cardiology',
+    description: 'Diagnosis and treatment of heart and blood vessel conditions',
+  },
+  { name: 'Pediatrics', description: 'Health care for children from birth through adolescence' },
+  { name: 'Dermatology', description: 'Treatment of skin, hair, and nail conditions' },
+  { name: 'Orthopedics', description: 'Treatment of bone and joint injuries and conditions' },
+  { name: 'Dentistry', description: 'Care for teeth and oral health' },
 ];
 
 // dayOfWeek: 0 = Sunday ... 6 = Saturday.
@@ -29,10 +32,10 @@ const SATURDAY_TO_WEDNESDAY = [6, 0, 1, 2, 3];
 
 const DOCTORS = [
   {
-    name: 'د. سارة الحسن',
+    name: 'Dr. Sara Al-Hassan',
     email: 'sara.doctor@clinic.example',
-    specialization: 'طب القلب',
-    bio: 'استشارية أمراض القلب (بيانات تجريبية).',
+    specialization: 'Cardiology',
+    bio: 'Consultant cardiologist (demo data).',
     experienceYears: 12,
     consultationFee: '200.00',
     days: SUNDAY_TO_THURSDAY,
@@ -40,10 +43,10 @@ const DOCTORS = [
     endTime: '17:00:00',
   },
   {
-    name: 'د. خالد العمر',
+    name: 'Dr. Khaled Al-Omar',
     email: 'khaled.doctor@clinic.example',
-    specialization: 'طب الأطفال',
-    bio: 'أخصائي طب الأطفال وحديثي الولادة (بيانات تجريبية).',
+    specialization: 'Pediatrics',
+    bio: 'Pediatrics and newborn care specialist (demo data).',
     experienceYears: 8,
     consultationFee: '150.00',
     days: SUNDAY_TO_THURSDAY,
@@ -51,10 +54,10 @@ const DOCTORS = [
     endTime: '15:00:00',
   },
   {
-    name: 'د. ليلى منصور',
+    name: 'Dr. Layla Mansour',
     email: 'layla.doctor@clinic.example',
-    specialization: 'الأمراض الجلدية',
-    bio: 'أخصائية الأمراض الجلدية والتجميل (بيانات تجريبية).',
+    specialization: 'Dermatology',
+    bio: 'Dermatology specialist (demo data).',
     experienceYears: 6,
     consultationFee: '180.00',
     days: SATURDAY_TO_WEDNESDAY,
@@ -62,10 +65,10 @@ const DOCTORS = [
     endTime: '16:00:00',
   },
   {
-    name: 'د. عمر يوسف',
+    name: 'Dr. Omar Youssef',
     email: 'omar.doctor@clinic.example',
-    specialization: 'جراحة العظام',
-    bio: 'استشاري جراحة العظام والمفاصل (بيانات تجريبية).',
+    specialization: 'Orthopedics',
+    bio: 'Consultant orthopedic surgeon (demo data).',
     experienceYears: 15,
     consultationFee: '250.00',
     days: SUNDAY_TO_THURSDAY,
@@ -73,10 +76,10 @@ const DOCTORS = [
     endTime: '18:00:00',
   },
   {
-    name: 'د. نور الخطيب',
+    name: 'Dr. Nour Al-Khatib',
     email: 'nour.doctor@clinic.example',
-    specialization: 'طب الأسنان',
-    bio: 'طبيبة أسنان عامة (بيانات تجريبية).',
+    specialization: 'Dentistry',
+    bio: 'General dentist (demo data).',
     experienceYears: 5,
     consultationFee: '120.00',
     days: SUNDAY_TO_THURSDAY,
@@ -117,8 +120,8 @@ async function main(seedPassword: string): Promise<void> {
   }
 
   for (const account of [
-    { name: 'مدير النظام', email: 'admin@clinic.example', role: 'ADMIN' as const },
-    { name: 'مريض تجريبي', email: 'patient@clinic.example', role: 'PATIENT' as const },
+    { name: 'Clinic Admin', email: 'admin@clinic.example', role: 'ADMIN' as const },
+    { name: 'Demo Patient', email: 'patient@clinic.example', role: 'PATIENT' as const },
   ]) {
     const { created } = await ensureAccount({ ...account, passwordHash });
     if (created) summary.accounts += 1;

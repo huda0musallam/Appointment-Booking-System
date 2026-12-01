@@ -9,5 +9,5 @@ export const POST = route(async (request) => {
   await resetPassword(token, password);
   // Changing the password invalidates every existing session; drop this one too.
   await endSession();
-  return ok({ message: 'تم تغيير كلمة المرور بنجاح، يمكنك تسجيل الدخول الآن' });
+  return ok({ message: 'Your password has been changed. You can sign in now.' });
 });

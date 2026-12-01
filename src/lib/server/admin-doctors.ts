@@ -17,7 +17,7 @@ async function assertSpecializationExists(orm: Orm, specializationId: string): P
     id: specializationId,
   });
   if (!specialization) {
-    throw apiErrors.validation({ specializationId: ['التخصص غير موجود'] });
+    throw apiErrors.validation({ specializationId: ['Specialization not found.'] });
   }
 }
 
@@ -68,7 +68,7 @@ export async function createDoctor(input: CreateDoctorInput) {
     });
   } catch (error) {
     if (isUniqueViolation(error)) {
-      throw apiErrors.conflict('EMAIL_TAKEN', 'هذا البريد الإلكتروني مسجّل مسبقاً');
+      throw apiErrors.conflict('EMAIL_TAKEN', 'This email is already registered.');
     }
     throw error;
   }
@@ -79,7 +79,7 @@ export async function createDoctor(input: CreateDoctorInput) {
 export async function updateDoctor(doctorId: string, input: UpdateDoctorInput) {
   await db.transaction(async (tx) => {
     const doctor = await tx.orm.public.Doctor.where({ id: doctorId }).forNoKeyUpdate().first();
-    if (!doctor) throw apiErrors.notFound('الطبيب غير موجود');
+    if (!doctor) throw apiErrors.notFound('Doctor not found.');
 
     if (input.specializationId !== undefined) {
       await assertSpecializationExists(tx.orm, input.specializationId);
@@ -123,6 +123,6 @@ export async function deactivateDoctor(doctorId: string) {
   const updated = await db.orm.public.Doctor.where({ id: doctorId })
     .select('id')
     .update({ isActive: false });
-  if (!updated) throw apiErrors.notFound('الطبيب غير موجود');
+  if (!updated) throw apiErrors.notFound('Doctor not found.');
   return getDoctorForAdmin(doctorId);
 }

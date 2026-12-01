@@ -5,7 +5,7 @@
 // Failure:  { "error": { "code": "...", "message": "...", "fields"?: {...} } }
 //
 // `code` is a stable English identifier for the frontend to branch on.
-// `message` is Arabic text that is safe to show to the user.
+// `message` is English text that is safe to show to the user.
 
 import { unstable_rethrow } from 'next/navigation';
 import { NextResponse, type NextRequest } from 'next/server';
@@ -25,16 +25,17 @@ export class ApiError extends Error {
   }
 }
 
-export const SLOT_UNAVAILABLE_MESSAGE = 'هذا الموعد لم يعد متاحاً، يرجى اختيار وقت آخر';
+export const SLOT_UNAVAILABLE_MESSAGE =
+  'This appointment is no longer available. Please choose another time.';
 
 export const apiErrors = {
-  unauthorized: () => new ApiError(401, 'UNAUTHORIZED', 'يجب تسجيل الدخول أولاً'),
-  forbidden: () => new ApiError(403, 'FORBIDDEN', 'ليست لديك صلاحية لتنفيذ هذا الإجراء'),
+  unauthorized: () => new ApiError(401, 'UNAUTHORIZED', 'You must sign in first.'),
+  forbidden: () => new ApiError(403, 'FORBIDDEN', 'You do not have permission to do this.'),
   notFound: (message: string) => new ApiError(404, 'NOT_FOUND', message),
   conflict: (code: string, message: string) => new ApiError(409, code, message),
   badRequest: (code: string, message: string) => new ApiError(400, code, message),
   validation: (fields: Record<string, string[]>) =>
-    new ApiError(400, 'VALIDATION_ERROR', 'البيانات المدخلة غير صحيحة', fields),
+    new ApiError(400, 'VALIDATION_ERROR', 'Some of the submitted data is invalid.', fields),
 };
 
 export function ok<T>(data: T, status = 200): NextResponse {
@@ -77,7 +78,7 @@ export async function readJson<S extends z.ZodType>(
   try {
     body = await request.json();
   } catch {
-    throw apiErrors.badRequest('INVALID_JSON', 'صيغة الطلب غير صحيحة');
+    throw apiErrors.badRequest('INVALID_JSON', 'The request body is not valid JSON.');
   }
   return parseWith(schema, body);
 }
@@ -113,7 +114,7 @@ export function route<Context>(
 
       console.error(`[api] ${request.method} ${request.nextUrl.pathname} failed`, error);
       return errorResponse(
-        new ApiError(500, 'INTERNAL_ERROR', 'حدث خطأ غير متوقع، يرجى المحاولة لاحقاً'),
+        new ApiError(500, 'INTERNAL_ERROR', 'Something went wrong. Please try again later.'),
       );
     }
   };

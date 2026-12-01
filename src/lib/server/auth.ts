@@ -17,7 +17,7 @@ const DUMMY_HASH =
 type AccountWithHash = SessionUser & { passwordHash: string };
 
 function emailTaken(): ApiError {
-  return apiErrors.conflict('EMAIL_TAKEN', 'هذا البريد الإلكتروني مسجّل مسبقاً');
+  return apiErrors.conflict('EMAIL_TAKEN', 'This email is already registered.');
 }
 
 /** Creates a PATIENT account. Public registration can never create another role. */
@@ -66,7 +66,7 @@ export async function authenticate(email: string, password: string): Promise<Acc
 
   const passwordMatches = await verifyPassword(password, user?.passwordHash ?? DUMMY_HASH);
   if (!user || !passwordMatches) {
-    throw new ApiError(401, 'INVALID_CREDENTIALS', 'البريد الإلكتروني أو كلمة المرور غير صحيحة');
+    throw new ApiError(401, 'INVALID_CREDENTIALS', 'Incorrect email or password.');
   }
   return user;
 }
@@ -96,7 +96,10 @@ export async function createPasswordResetToken(
 /** Verifies a reset token and stores the new password hash. */
 export async function resetPassword(token: string, newPassword: string): Promise<void> {
   const invalid = () =>
-    apiErrors.badRequest('INVALID_RESET_TOKEN', 'رابط استعادة كلمة المرور غير صالح أو منتهي');
+    apiErrors.badRequest(
+      'INVALID_RESET_TOKEN',
+      'This password reset link is invalid or has expired.',
+    );
 
   const secret = authSecret();
   const payload = verifyToken(token, secret);

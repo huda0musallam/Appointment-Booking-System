@@ -1,36 +1,36 @@
 // Zod schemas for every request body, route id, and query parameter.
-// Messages are Arabic because the frontend may show them next to form fields.
+// Messages are written for end users: the frontend may show them next to form fields.
 
 import { z } from 'zod';
 import { SLOT_DURATION_MINUTES, isValidClinicDate } from './clinic.ts';
 
 const email = z
-  .string({ error: 'البريد الإلكتروني مطلوب' })
+  .string({ error: 'Email is required.' })
   .trim()
   .toLowerCase()
-  .pipe(z.email({ error: 'البريد الإلكتروني غير صحيح' }).max(254, 'البريد الإلكتروني طويل جداً'));
+  .pipe(z.email({ error: 'Enter a valid email address.' }).max(254, 'Email is too long.'));
 
 const password = z
-  .string({ error: 'كلمة المرور مطلوبة' })
-  .min(8, 'كلمة المرور يجب ألا تقل عن 8 أحرف')
-  .max(128, 'كلمة المرور طويلة جداً');
+  .string({ error: 'Password is required.' })
+  .min(8, 'Password must be at least 8 characters.')
+  .max(128, 'Password is too long.');
 
 const personName = z
-  .string({ error: 'الاسم مطلوب' })
+  .string({ error: 'Name is required.' })
   .trim()
-  .min(2, 'الاسم يجب ألا يقل عن حرفين')
-  .max(100, 'الاسم طويل جداً');
+  .min(2, 'Name must be at least 2 characters.')
+  .max(100, 'Name is too long.');
 
 const phone = z
   .string()
   .trim()
-  .regex(/^\+?[0-9][0-9\s-]{6,18}$/, 'رقم الهاتف غير صحيح');
+  .regex(/^\+?[0-9][0-9\s-]{6,18}$/, 'Enter a valid phone number.');
 
-export const idSchema = z.uuid({ error: 'المعرّف غير صحيح' });
+export const idSchema = z.uuid({ error: 'Invalid id.' });
 
 export const dateSchema = z
-  .string({ error: 'التاريخ مطلوب' })
-  .refine(isValidClinicDate, 'التاريخ يجب أن يكون بصيغة YYYY-MM-DD');
+  .string({ error: 'Date is required.' })
+  .refine(isValidClinicDate, 'Date must be a real date in the form YYYY-MM-DD.');
 
 export const registerSchema = z.object({
   name: personName,
@@ -41,13 +41,16 @@ export const registerSchema = z.object({
 
 export const loginSchema = z.object({
   email,
-  password: z.string({ error: 'كلمة المرور مطلوبة' }).min(1, 'كلمة المرور مطلوبة').max(128),
+  password: z.string({ error: 'Password is required.' }).min(1, 'Password is required.').max(128),
 });
 
 export const forgotPasswordSchema = z.object({ email });
 
 export const resetPasswordSchema = z.object({
-  token: z.string({ error: 'رمز الاستعادة مطلوب' }).min(1, 'رمز الاستعادة مطلوب').max(1000),
+  token: z
+    .string({ error: 'Reset token is required.' })
+    .min(1, 'Reset token is required.')
+    .max(1000),
   password,
 });
 
@@ -56,7 +59,10 @@ export const resetPasswordSchema = z.object({
 export const createAppointmentSchema = z.object({
   doctorId: idSchema,
   startAt: z.iso
-    .datetime({ offset: true, error: 'وقت الموعد يجب أن يكون بصيغة ISO 8601' })
+    .datetime({
+      offset: true,
+      error: 'Appointment time must be an ISO 8601 date-time with an offset.',
+    })
     .transform((value) => new Date(value)),
 });
 
@@ -75,16 +81,20 @@ export const adminAppointmentsQuerySchema = z.object({
   offset: z.coerce.number().int().min(0).default(0),
 });
 
-const timeOfDay = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'الوقت يجب أن يكون بصيغة HH:MM');
+const timeOfDay = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Time must be in the form HH:MM.');
 
 const availabilityWindow = z
   .object({
-    dayOfWeek: z.number().int().min(0, 'اليوم غير صحيح').max(6, 'اليوم غير صحيح'),
+    dayOfWeek: z
+      .number()
+      .int()
+      .min(0, 'Day of week must be between 0 and 6.')
+      .max(6, 'Day of week must be between 0 and 6.'),
     startTime: timeOfDay,
     endTime: timeOfDay,
   })
   .refine((window) => window.startTime < window.endTime, {
-    error: 'وقت النهاية يجب أن يكون بعد وقت البداية',
+    error: 'End time must be after start time.',
     path: ['endTime'],
   });
 
@@ -104,14 +114,14 @@ const availability = z
           sorted[index - 1].endTime <= window.startTime,
       );
     },
-    { error: 'فترات الدوام في اليوم نفسه يجب ألا تتداخل' },
+    { error: 'Availability windows on the same day must not overlap.' },
   );
 
 const doctorProfile = {
   specializationId: idSchema,
-  bio: z.string().trim().max(2000, 'النبذة طويلة جداً').nullable().optional(),
-  experienceYears: z.number().int().min(0, 'سنوات الخبرة غير صحيحة').max(80),
-  consultationFee: z.number().min(0, 'رسوم الكشف غير صحيحة').max(99_999_999),
+  bio: z.string().trim().max(2000, 'Bio is too long.').nullable().optional(),
+  experienceYears: z.number().int().min(0, 'Years of experience cannot be negative.').max(80),
+  consultationFee: z.number().min(0, 'Consultation fee cannot be negative.').max(99_999_999),
   isActive: z.boolean().optional(),
   availability: availability.optional(),
 };
@@ -131,7 +141,7 @@ export const updateDoctorSchema = z
     ...doctorProfile,
   })
   .partial()
-  .refine((value) => Object.keys(value).length > 0, { error: 'لا توجد بيانات للتحديث' });
+  .refine((value) => Object.keys(value).length > 0, { error: 'Nothing to update.' });
 
 export type AvailabilityWindowInput = z.output<typeof availabilityWindow>;
 export type CreateDoctorInput = z.output<typeof createDoctorSchema>;

@@ -44,9 +44,12 @@ export async function bookAppointment(input: {
       // Lock order is always doctor, then patient, so two bookings cannot deadlock.
       // forNoKeyUpdate blocks other bookings without blocking foreign-key checks.
       const doctor = await tx.orm.public.Doctor.where({ id: doctorId }).forNoKeyUpdate().first();
-      if (!doctor) throw apiErrors.notFound('الطبيب غير موجود');
+      if (!doctor) throw apiErrors.notFound('Doctor not found.');
       if (!doctor.isActive) {
-        throw apiErrors.conflict('DOCTOR_UNAVAILABLE', 'الطبيب غير متاح للحجز حالياً');
+        throw apiErrors.conflict(
+          'DOCTOR_UNAVAILABLE',
+          'This doctor is not accepting bookings right now.',
+        );
       }
 
       const patient = await tx.orm.public.User.where({ id: patientId }).forNoKeyUpdate().first();
@@ -58,7 +61,10 @@ export async function bookAppointment(input: {
 
       // Not a slot of this doctor's schedule at all (wrong time, lunch break, day off).
       if (!listCandidateSlots(schedule).some(sameStart)) {
-        throw apiErrors.badRequest('INVALID_SLOT', 'الوقت المطلوب ليس ضمن مواعيد الطبيب');
+        throw apiErrors.badRequest(
+          'INVALID_SLOT',
+          "The requested time is not one of this doctor's slots.",
+        );
       }
 
       // A real slot, but already booked, in the past, or inside time off.
@@ -76,7 +82,10 @@ export async function bookAppointment(input: {
         )
         .first();
       if (overlapping) {
-        throw apiErrors.conflict('PATIENT_OVERLAP', 'لديك موعد آخر يتعارض مع هذا الوقت');
+        throw apiErrors.conflict(
+          'PATIENT_OVERLAP',
+          'You already have an appointment that overlaps this time.',
+        );
       }
 
       return tx.orm.public.Appointment.select(
@@ -110,22 +119,22 @@ export async function cancelAppointment(input: { appointmentId: string; patientI
 
     // Another patient's appointment is reported as "not found" so its existence is not revealed.
     if (!appointment || appointment.patientId !== input.patientId) {
-      throw apiErrors.notFound('الموعد غير موجود');
+      throw apiErrors.notFound('Appointment not found.');
     }
     if (appointment.status === 'CANCELLED') {
-      throw apiErrors.conflict('ALREADY_CANCELLED', 'هذا الموعد ملغى مسبقاً');
+      throw apiErrors.conflict('ALREADY_CANCELLED', 'This appointment is already cancelled.');
     }
     if (!canCancelAppointment(appointment, new Date())) {
       throw apiErrors.conflict(
         'CANCELLATION_NOT_ALLOWED',
-        `لا يمكن إلغاء الموعد قبل أقل من ${CANCELLATION_NOTICE_HOURS} ساعة من وقته`,
+        `Appointments can be cancelled only at least ${CANCELLATION_NOTICE_HOURS} hours before they start.`,
       );
     }
 
     const updated = await tx.orm.public.Appointment.where({ id: appointment.id })
       .select('id', 'doctorId', 'startAt', 'endAt', 'status', 'updatedAt')
       .update({ status: 'CANCELLED' });
-    if (!updated) throw apiErrors.notFound('الموعد غير موجود');
+    if (!updated) throw apiErrors.notFound('Appointment not found.');
     return updated;
   });
 }
@@ -165,7 +174,7 @@ export async function listPatientAppointments(patientId: string) {
 /** Appointments of the doctor who owns the given user account, earliest first. */
 export async function listDoctorAppointments(doctorUserId: string, date?: string) {
   const doctor = await db.orm.public.Doctor.select('id').where({ userId: doctorUserId }).first();
-  if (!doctor) throw apiErrors.notFound('لا يوجد ملف طبيب مرتبط بهذا الحساب');
+  if (!doctor) throw apiErrors.notFound('No doctor profile is linked to this account.');
 
   const appointments = db.orm.public.Appointment.select('id', 'startAt', 'endAt', 'status').include(
     'patient',

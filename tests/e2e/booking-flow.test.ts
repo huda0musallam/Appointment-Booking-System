@@ -15,7 +15,7 @@ import { db } from '../../src/prisma/db.ts';
 const BASE_URL = process.env['E2E_BASE_URL'] ?? 'http://localhost:3000';
 const RUN_ID = `${Date.now()}`;
 const PASSWORD = 'E2e-password-123';
-const SLOT_TAKEN_MESSAGE = 'هذا الموعد لم يعد متاحاً، يرجى اختيار وقت آخر';
+const SLOT_TAKEN_MESSAGE = 'This appointment is no longer available. Please choose another time.';
 const HOUR_MS = 60 * 60 * 1000;
 
 type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any -- loose JSON in tests
@@ -101,11 +101,11 @@ before(async () => {
 
   for (const label of ['doctor-one', 'doctor-two'] as const) {
     const created = await admin.post('/api/admin/doctors', {
-      name: `طبيب اختبار ${label}`,
+      name: `E2E ${label}`,
       email: emailFor(label),
       password: PASSWORD,
       specializationId: state.specializationId,
-      bio: 'حساب اختبار آلي',
+      bio: 'Automated test account',
       experienceYears: 3,
       consultationFee: 100,
       availability: ALL_WEEK,
@@ -135,7 +135,7 @@ after(async () => {
 
 test('a new patient can register, sign out, and sign in again', async () => {
   const registered = await patientA.post('/api/auth/register', {
-    name: 'مريض اختبار أ',
+    name: 'E2E Patient A',
     email: emailFor('patient-a'),
     password: PASSWORD,
     phone: '+966500000001',
@@ -163,7 +163,7 @@ test('a new patient can register, sign out, and sign in again', async () => {
   assert.equal((await patientA.get('/api/auth/me')).body.data.user.email, emailFor('patient-a'));
 
   const second = await patientB.post('/api/auth/register', {
-    name: 'مريض اختبار ب',
+    name: 'E2E Patient B',
     email: emailFor('patient-b'),
     password: PASSWORD,
   });
@@ -173,7 +173,7 @@ test('a new patient can register, sign out, and sign in again', async () => {
 
 test('registering an email that is already used is rejected with 409', async () => {
   const duplicate = await guest.post('/api/auth/register', {
-    name: 'مكرر',
+    name: 'Duplicate',
     email: emailFor('patient-a'),
     password: PASSWORD,
   });

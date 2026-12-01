@@ -13,6 +13,6 @@ export const POST = route(async (request) => {
   if (reset) await deliverPasswordResetLink(reset.email, reset.token);
 
   return ok({
-    message: 'إذا كان البريد الإلكتروني مسجلاً لدينا فستصلك رسالة لاستعادة كلمة المرور',
+    message: 'If this email is registered, a password reset message is on its way.',
   });
 });

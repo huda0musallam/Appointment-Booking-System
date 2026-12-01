@@ -82,13 +82,13 @@ export async function listDoctors(filters: {
 /** One active doctor. Inactive doctors are hidden from the public catalog. */
 export async function getDoctor(id: string): Promise<DoctorSummary> {
   const row = await doctorQuery().where({ id, isActive: true }).first();
-  if (!row) throw apiErrors.notFound('الطبيب غير موجود');
+  if (!row) throw apiErrors.notFound('Doctor not found.');
   return toDoctorSummary(row);
 }
 
 /** One doctor regardless of active state, for admin responses. */
 export async function getDoctorForAdmin(id: string): Promise<DoctorSummary> {
   const row = await doctorQuery().where({ id }).first();
-  if (!row) throw apiErrors.notFound('الطبيب غير موجود');
+  if (!row) throw apiErrors.notFound('Doctor not found.');
   return toDoctorSummary(row);
 }
