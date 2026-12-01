@@ -4,11 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { PatientAppointmentCard } from '@/components/dashboard/patient-appointment-card';
-import {
-  BookingServiceError,
-  listAppointments,
-  subscribeToAppointments,
-} from '@/services/bookingService';
+import { BookingServiceError, listAppointments } from '@/services/bookingService';
 import type { Appointment, AppointmentTab } from '@/types/booking';
 
 export default function PatientAppointmentsPage() {
@@ -46,10 +42,8 @@ export default function PatientAppointmentsPage() {
       }
       void refresh();
     }, 0);
-    const unsubscribe = subscribeToAppointments(() => void refresh());
     return () => {
       window.clearTimeout(timer);
-      unsubscribe();
     };
   }, [refresh]);
 
@@ -237,7 +231,7 @@ export default function PatientAppointmentsPage() {
           )}
         </section>
         <p className="mt-8 text-center text-xs text-[#526C70] dark:text-[#ADC2C5]">
-          Demo patient view · Appointments are stored in this browser only
+          Appointment details and cancellation eligibility come from the clinic booking service.
         </p>
       </div>
     </main>

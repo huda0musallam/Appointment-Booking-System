@@ -1,18 +1,15 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   BookingServiceError,
   createAppointment,
-  demoDoctors,
-  demoSpecialties,
-  getDoctor,
-  getSpecialty,
-  loadDemoTimeSlots,
-  subscribeToAppointments,
+  listDoctors,
+  listSpecialties,
+  loadTimeSlots,
 } from '@/services/bookingService';
-import type { BookingSelection } from '@/types/booking';
+import type { BookingSelection, Doctor, Slot, Specialty } from '@/types/booking';
 
 const steps = ['Specialty', 'Doctor', 'Date & time', 'Review'];
 const emptySelection: BookingSelection = {
@@ -29,28 +26,37 @@ function formatDate(date: string | null): string {
     month: 'long',
     day: 'numeric',
     year: 'numeric',
-  }).format(new Date(`${date}T12:00:00`));
+    timeZone: 'Asia/Riyadh',
+  }).format(new Date(`${date}T12:00:00+03:00`));
 }
 
 function todayDate(): string {
-  const today = new Date();
-  return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Riyadh',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(new Date());
+  const part = (type: 'year' | 'month' | 'day') =>
+    parts.find((item) => item.type === type)?.value ?? '';
+  return `${part('year')}-${part('month')}-${part('day')}`;
 }
 
 export function BookingWizard() {
   const router = useRouter();
   const [step, setStep] = useState(0);
   const [selection, setSelection] = useState<BookingSelection>(emptySelection);
-  const [slots, setSlots] = useState<{ time: string; available: boolean }[]>([]);
+  const [specialties, setSpecialties] = useState<Specialty[]>([]);
+  const [doctors, setDoctors] = useState<Doctor[]>([]);
+  const [slots, setSlots] = useState<Slot[]>([]);
+  const [isLoadingCatalog, setIsLoadingCatalog] = useState(true);
+  const [isLoadingDoctors, setIsLoadingDoctors] = useState(false);
   const [isLoadingSlots, setIsLoadingSlots] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
-  const eligibleDoctors = useMemo(
-    () => demoDoctors.filter((doctor) => doctor.specialtyId === selection.specialtyId),
-    [selection.specialtyId],
-  );
-  const doctor = selection.doctorId ? getDoctor(selection.doctorId) : undefined;
-  const specialty = selection.specialtyId ? getSpecialty(selection.specialtyId) : undefined;
+  const eligibleDoctors = doctors;
+  const doctor = doctors.find((item) => item.id === selection.doctorId);
+  const specialty = specialties.find((item) => item.id === selection.specialtyId);
   const canContinue = [
     Boolean(selection.specialtyId),
     Boolean(selection.doctorId),
@@ -59,31 +65,69 @@ export function BookingWizard() {
   ][step];
 
   useEffect(() => {
+    let active = true;
+    void listSpecialties()
+      .then((result) => {
+        if (active) setSpecialties(result);
+      })
+      .catch((caught: unknown) => {
+        if (active) {
+          setError(caught instanceof Error ? caught.message : 'We could not load specialties.');
+        }
+      })
+      .finally(() => {
+        if (active) setIsLoadingCatalog(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!selection.specialtyId) return;
+    let active = true;
+    void listDoctors(selection.specialtyId)
+      .then((result) => {
+        if (active) setDoctors(result);
+      })
+      .catch((caught: unknown) => {
+        if (active)
+          setError(caught instanceof Error ? caught.message : 'We could not load doctors.');
+      })
+      .finally(() => {
+        if (active) setIsLoadingDoctors(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [selection.specialtyId]);
+
+  useEffect(() => {
     if (!selection.date || !selection.doctorId) {
       return;
     }
     let active = true;
     const timer = window.setTimeout(() => {
-      void loadDemoTimeSlots(selection.date!, selection.doctorId!)
+      void loadTimeSlots(selection.date!, selection.doctorId!)
         .then((result) => {
-          if (active) setSlots(result);
+          if (active) {
+            setSlots(result);
+            setError('');
+          }
         })
-        .catch(() => {
-          if (active) setError('We could not load available times. Please try again.');
+        .catch((caught: unknown) => {
+          if (active)
+            setError(
+              caught instanceof Error ? caught.message : 'We could not load available times.',
+            );
         })
         .finally(() => {
           if (active) setIsLoadingSlots(false);
         });
     }, 120);
-    const unsubscribe = subscribeToAppointments(() => {
-      void loadDemoTimeSlots(selection.date!, selection.doctorId!).then((result) => {
-        if (active) setSlots(result);
-      });
-    });
     return () => {
       active = false;
       window.clearTimeout(timer);
-      unsubscribe();
     };
   }, [selection.date, selection.doctorId]);
 
@@ -116,7 +160,6 @@ export function BookingWizard() {
     try {
       await createAppointment({
         doctorId: selection.doctorId,
-        specialtyId: selection.specialtyId,
         date: selection.date,
         time: selection.time,
       });
@@ -136,8 +179,14 @@ export function BookingWizard() {
         setError('This appointment is no longer available. Please choose another time.');
         setSelection((current) => ({ ...current, time: null }));
         setStep(2);
-        const refreshed = await loadDemoTimeSlots(selection.date, selection.doctorId);
-        setSlots(refreshed);
+        setIsLoadingSlots(true);
+        try {
+          setSlots(await loadTimeSlots(selection.date, selection.doctorId));
+        } catch {
+          setError('This time was taken, and we could not refresh availability. Please try again.');
+        } finally {
+          setIsLoadingSlots(false);
+        }
       } else {
         setError(
           caught instanceof Error
@@ -206,14 +255,26 @@ export function BookingWizard() {
           </p>
         )}
 
-        {step === 0 && (
+        {step === 0 && isLoadingCatalog && (
+          <p role="status" className="rounded-lg bg-white p-5 text-sm text-[#526C70]">
+            Loading specialties…
+          </p>
+        )}
+        {step === 0 && !isLoadingCatalog && specialties.length === 0 && !error && (
+          <p className="rounded-lg border border-dashed border-[#DCE6E6] p-8 text-center text-sm text-[#526C70]">
+            No specialties are available right now.
+          </p>
+        )}
+        {step === 0 && !isLoadingCatalog && (
           <div className="grid gap-3 sm:grid-cols-2">
-            {demoSpecialties.map((item) => (
+            {specialties.map((item) => (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => {
                   setSelection({ specialtyId: item.id, doctorId: null, date: null, time: null });
+                  setDoctors([]);
+                  setIsLoadingDoctors(true);
                   setSlots([]);
                   setError('');
                 }}
@@ -229,7 +290,7 @@ export function BookingWizard() {
                 <span>
                   <span className="block font-semibold">{item.name}</span>
                   <span className="mt-1 block text-sm text-[#526C70] dark:text-[#ADC2C5]">
-                    {item.description}
+                    {item.description ?? 'Explore care with one of our clinicians.'}
                   </span>
                 </span>
               </button>
@@ -239,6 +300,11 @@ export function BookingWizard() {
 
         {step === 1 && (
           <div className="grid gap-3">
+            {isLoadingDoctors && (
+              <p role="status" className="text-sm text-[#526C70]">
+                Loading doctors…
+              </p>
+            )}
             {eligibleDoctors.map((item) => (
               <button
                 key={item.id}
@@ -276,7 +342,7 @@ export function BookingWizard() {
                 </span>
               </button>
             ))}
-            {eligibleDoctors.length === 0 && (
+            {!isLoadingDoctors && eligibleDoctors.length === 0 && (
               <p className="rounded-lg border border-dashed border-[#DCE6E6] p-8 text-center text-sm text-[#526C70] dark:border-[#344A51] dark:text-[#ADC2C5]">
                 No doctors are listed for this specialty yet.
               </p>
@@ -310,7 +376,7 @@ export function BookingWizard() {
                 <div className="mb-3 flex items-baseline justify-between gap-3">
                   <h3 className="font-semibold">Available times</h3>
                   <span className="text-xs text-[#526C70] dark:text-[#ADC2C5]">
-                    Your local time · 20 min visits
+                    Clinic time (Asia/Riyadh) · 20 min visits
                   </span>
                 </div>
                 {isLoadingSlots ? (
@@ -325,16 +391,15 @@ export function BookingWizard() {
                   </div>
                 ) : (
                   <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-                    {slots.map(({ time, available }) => (
+                    {slots.map(({ time }) => (
                       <button
                         type="button"
-                        disabled={!available}
                         key={time}
                         onClick={() => {
                           setSelection((current) => ({ ...current, time }));
                           setError('');
                         }}
-                        className={`min-h-11 rounded-md border px-2 text-sm font-medium tabular-nums disabled:cursor-not-allowed disabled:bg-[#EDF3F3] disabled:text-[#85989B] disabled:line-through dark:disabled:bg-[#24363D] dark:disabled:text-[#82999D] ${selection.time === time ? 'border-[#005B5B] bg-[#005B5B] text-white dark:border-[#69C3C5] dark:bg-[#69C3C5] dark:text-[#10282A]' : 'border-[#DCE6E6] bg-white hover:border-[#00999F] dark:border-[#344A51] dark:bg-[#192A30] dark:hover:border-[#69C3C5]'}`}
+                        className={`min-h-11 rounded-md border px-2 text-sm font-medium tabular-nums ${selection.time === time ? 'border-[#005B5B] bg-[#005B5B] text-white dark:border-[#69C3C5] dark:bg-[#69C3C5] dark:text-[#10282A]' : 'border-[#DCE6E6] bg-white hover:border-[#00999F] dark:border-[#344A51] dark:bg-[#192A30] dark:hover:border-[#69C3C5]'}`}
                         aria-pressed={selection.time === time}
                       >
                         {time}
@@ -348,8 +413,8 @@ export function BookingWizard() {
                   </p>
                 )}
                 <p className="mt-3 text-xs text-[#526C70] dark:text-[#ADC2C5]">
-                  Unavailable times are disabled. The sample schedule excludes the 13:00–14:00 lunch
-                  break.
+                  Times shown are currently available. The clinic schedule excludes the 13:00–14:00
+                  lunch break.
                 </p>
               </div>
             )}
@@ -382,7 +447,7 @@ export function BookingWizard() {
               </div>
             </dl>
             <p className="mt-4 rounded-md bg-[#EDF3F3] px-3 py-2 text-xs text-[#526C70] dark:bg-[#24363D] dark:text-[#ADC2C5]">
-              Demo booking only. Appointment data is stored in this browser.
+              Your appointment will be confirmed by the clinic booking service.
             </p>
           </div>
         )}
