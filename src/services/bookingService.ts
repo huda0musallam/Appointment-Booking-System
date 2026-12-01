@@ -168,6 +168,7 @@ export function getDemoTimeSlots(
   date: string,
   doctorId: string,
 ): { time: string; available: boolean }[] {
+  if (!demoDoctors.some((doctor) => doctor.id === doctorId)) return [];
   const now = new Date();
   const requested = new Date(`${date}T00:00:00`);
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -187,11 +188,7 @@ export function getDemoTimeSlots(
       if (appointment.status !== 'BOOKED') return false;
       const existingStart = new Date(appointment.startAt).getTime();
       const existingEnd = new Date(appointment.endAt).getTime();
-      return (
-        appointment.doctorId === doctorId &&
-        start.getTime() < existingEnd &&
-        end.getTime() > existingStart
-      );
+      return start.getTime() < existingEnd && end.getTime() > existingStart;
     });
     times.push({ time, available: !unavailableTimes.has(time) && !occupied });
   }
@@ -219,7 +216,7 @@ export async function createAppointment(input: {
 }): Promise<Appointment> {
   await Promise.resolve();
   const start = new Date(`${input.date}T${input.time}:00`);
-  if (Number.isNaN(start.getTime()) || start <= new Date() || unavailableTimes.has(input.time)) {
+  if (Number.isNaN(start.getTime()) || start <= new Date()) {
     throw new BookingServiceError('Please choose a valid available appointment time.', 400);
   }
   if (
@@ -228,6 +225,18 @@ export async function createAppointment(input: {
     )
   ) {
     throw new BookingServiceError('Please choose a doctor for the selected specialty.', 400);
+  }
+  const matchingSlot = getDemoTimeSlots(input.date, input.doctorId).find(
+    (slot) => slot.time === input.time,
+  );
+  if (!matchingSlot) {
+    throw new BookingServiceError('Please choose a time within the sample clinic schedule.', 400);
+  }
+  if (!matchingSlot.available) {
+    throw new BookingServiceError(
+      'This appointment is no longer available. Please choose another time.',
+      409,
+    );
   }
   const appointments = parseAppointmentSnapshot(getAppointmentSnapshot());
   const end = new Date(start.getTime() + SLOT_DURATION_MINUTES * 60_000);

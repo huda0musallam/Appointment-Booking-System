@@ -115,6 +115,14 @@ export function BookingWizard() {
       window.sessionStorage.setItem('cura.booking.notice', 'Your appointment is confirmed.');
       router.push('/patient/appointments');
     } catch (caught) {
+      if (caught instanceof BookingServiceError && caught.status === 401) {
+        router.replace('/login?redirect=/booking');
+        return;
+      }
+      if (caught instanceof BookingServiceError && caught.status === 403) {
+        setError('Your account is not allowed to book an appointment.');
+        return;
+      }
       if (caught instanceof BookingServiceError && caught.status === 409) {
         setError('This appointment is no longer available. Please choose another time.');
         setSelection((current) => ({ ...current, time: null }));
@@ -134,7 +142,7 @@ export function BookingWizard() {
   }
 
   return (
-    <div className="mx-auto grid w-full max-w-6xl gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
+    <div className="mx-auto grid w-full max-w-[900px] gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
       <section className="min-w-0">
         <ol className="mb-7 flex items-center gap-2" aria-label="Booking progress">
           {steps.map((label, index) => (

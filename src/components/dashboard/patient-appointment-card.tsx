@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { cancelAppointment } from '@/services/bookingService';
+import { BookingServiceError, cancelAppointment } from '@/services/bookingService';
 import type { Appointment } from '@/types/booking';
 import { getDoctor, getSpecialty } from '@/services/bookingService';
 
@@ -9,6 +9,7 @@ type Props = {
   appointment: Appointment;
   now: number;
   onCancelled: () => void;
+  onUnauthorized: () => void;
 };
 
 function formatDate(value: string): string {
@@ -46,7 +47,7 @@ function statusStyle(status: Appointment['status']): { label: string; className:
   }
 }
 
-export function PatientAppointmentCard({ appointment, now, onCancelled }: Props) {
+export function PatientAppointmentCard({ appointment, now, onCancelled, onUnauthorized }: Props) {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [isCancelling, setIsCancelling] = useState(false);
   const [error, setError] = useState('');
@@ -66,6 +67,10 @@ export function PatientAppointmentCard({ appointment, now, onCancelled }: Props)
       setDialogOpen(false);
       onCancelled();
     } catch (caught) {
+      if (caught instanceof BookingServiceError && caught.status === 401) {
+        onUnauthorized();
+        return;
+      }
       setError(caught instanceof Error ? caught.message : 'We could not cancel this appointment.');
     } finally {
       setIsCancelling(false);
@@ -129,6 +134,9 @@ export function PatientAppointmentCard({ appointment, now, onCancelled }: Props)
             aria-modal="true"
             aria-labelledby={`cancel-title-${appointment.id}`}
             aria-describedby={`cancel-description-${appointment.id}`}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape' && !isCancelling) setDialogOpen(false);
+            }}
             className="w-full max-w-md rounded-lg border border-[#DCE6E6] bg-white p-6 shadow-xl dark:border-[#344A51] dark:bg-[#192A30]"
           >
             <h2 id={`cancel-title-${appointment.id}`} className="text-lg font-bold">

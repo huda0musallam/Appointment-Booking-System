@@ -1,12 +1,18 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { PatientAppointmentCard } from '@/components/dashboard/patient-appointment-card';
-import { listAppointments, subscribeToAppointments } from '@/services/bookingService';
+import {
+  BookingServiceError,
+  listAppointments,
+  subscribeToAppointments,
+} from '@/services/bookingService';
 import type { Appointment, AppointmentTab } from '@/types/booking';
 
 export default function PatientAppointmentsPage() {
+  const router = useRouter();
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [activeTab, setActiveTab] = useState<AppointmentTab>('upcoming');
   const [isLoading, setIsLoading] = useState(true);
@@ -19,12 +25,16 @@ export default function PatientAppointmentsPage() {
     try {
       const result = await listAppointments();
       setAppointments(result);
-    } catch {
+    } catch (caught) {
+      if (caught instanceof BookingServiceError && caught.status === 401) {
+        router.replace('/login?redirect=/patient/appointments');
+        return;
+      }
       setError('We could not load your appointments. Please try again.');
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [router]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -186,6 +196,7 @@ export default function PatientAppointmentsPage() {
                 appointment={appointment}
                 now={now}
                 onCancelled={handleCancelled}
+                onUnauthorized={() => router.replace('/login?redirect=/patient/appointments')}
               />
             ))}
           {!isLoading && !error && current.length === 0 && (
