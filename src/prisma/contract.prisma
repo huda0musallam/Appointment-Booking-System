@@ -1,0 +1,94 @@
+// use prisma-8
+
+enum UserRole {
+  @@type("pg/text@1")
+
+  PATIENT
+  DOCTOR
+  ADMIN
+}
+
+enum AppointmentStatus {
+  @@type("pg/text@1")
+
+  BOOKED
+  CANCELLED
+  COMPLETED
+}
+
+model User {
+  id                   Uuid         @id @onCreate(uuid())
+  name                 String
+  email                String       @unique
+  passwordHash         String
+  phone                String?
+  role                 UserRole
+  createdAt            temporal.CreatedAt
+  updatedAt            temporal.UpdatedAt
+  doctor               Doctor?
+  patientAppointments  Appointment[] @relation("PatientAppointments")
+}
+
+model Specialization {
+  id          Uuid     @id @onCreate(uuid())
+  name        String   @unique
+  description String?
+  doctors     Doctor[]
+}
+
+model Doctor {
+  id                Uuid           @id @onCreate(uuid())
+  userId            Uuid           @unique
+  specializationId  Uuid
+  bio               String
+  experienceYears   Int
+  consultationFee   Decimal(precision: 10, scale: 2)
+  isActive          Boolean        @default(true)
+  user              User           @relation(fields: [userId], references: [id])
+  specialization    Specialization @relation(fields: [specializationId], references: [id])
+  availability      Availability[]
+  timeOff           DoctorTimeOff[]
+  appointments      Appointment[]  @relation("DoctorAppointments")
+
+  @@index([specializationId, isActive])
+}
+
+model Availability {
+  id                   Uuid   @id @onCreate(uuid())
+  doctorId             Uuid
+  dayOfWeek            Int
+  startTime            Time
+  endTime              Time
+  slotDurationMinutes  Int    @default(20)
+  doctor               Doctor @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+
+  @@unique([doctorId, dayOfWeek, startTime])
+}
+
+model DoctorTimeOff {
+  id        Uuid      @id @onCreate(uuid())
+  doctorId  Uuid
+  startAt   DateTime
+  endAt     DateTime
+  reason    String?
+  doctor    Doctor    @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+
+  @@index([doctorId, startAt, endAt])
+}
+
+model Appointment {
+  id         Uuid              @id @onCreate(uuid())
+  patientId  Uuid
+  doctorId   Uuid
+  startAt    DateTime
+  endAt      DateTime
+  status     AppointmentStatus @default(BOOKED)
+  createdAt  temporal.CreatedAt
+  updatedAt  temporal.UpdatedAt
+  patient    User              @relation("PatientAppointments", fields: [patientId], references: [id])
+  doctor     Doctor            @relation("DoctorAppointments", fields: [doctorId], references: [id])
+
+  @@unique([doctorId, startAt])
+  @@index([patientId, startAt, endAt])
+  @@index([doctorId, startAt, status])
+}

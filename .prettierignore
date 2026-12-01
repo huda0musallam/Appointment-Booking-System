@@ -1,0 +1,9 @@
+node_modules
+.next
+out
+coverage
+package-lock.json
+prisma-8.md
+src/prisma/contract.json
+migrations/**/*.json
+migrations/snapshots/**

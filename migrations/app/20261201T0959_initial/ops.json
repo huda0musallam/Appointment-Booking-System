@@ -1,0 +1,1297 @@
+[
+  {
+    "id": "schema.public",
+    "label": "Create schema \"public\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres"
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "Create schema \"public\"",
+        "sql": "CREATE SCHEMA IF NOT EXISTS \"public\"",
+        "params": []
+      }
+    ],
+    "postcheck": []
+  },
+  {
+    "id": "table.Appointment",
+    "label": "Create table \"Appointment\"",
+    "summary": "Creates table \"Appointment\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "Appointment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"Appointment\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Appointment\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"Appointment\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"Appointment\"",
+        "sql": "CREATE TABLE \"public\".\"Appointment\" (\n  \"createdAt\" timestamptz(3) NOT NULL,\n  \"doctorId\" uuid NOT NULL,\n  \"endAt\" timestamptz(3) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"patientId\" uuid NOT NULL,\n  \"startAt\" timestamptz(3) NOT NULL,\n  \"status\" text DEFAULT 'BOOKED' NOT NULL,\n  \"updatedAt\" timestamptz(3) NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"Appointment_status_check_6b8cfc56\" CHECK (\"status\" IN ('BOOKED', 'CANCELLED', 'COMPLETED'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"Appointment\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"Appointment\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"Appointment\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.Availability",
+    "label": "Create table \"Availability\"",
+    "summary": "Creates table \"Availability\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "Availability"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"Availability\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Availability\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"Availability\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"Availability\"",
+        "sql": "CREATE TABLE \"public\".\"Availability\" (\n  \"dayOfWeek\" int4 NOT NULL,\n  \"doctorId\" uuid NOT NULL,\n  \"endTime\" time NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"slotDurationMinutes\" int4 DEFAULT 20 NOT NULL,\n  \"startTime\" time NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"Availability\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"Availability\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"Availability\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.Doctor",
+    "label": "Create table \"Doctor\"",
+    "summary": "Creates table \"Doctor\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "Doctor"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"Doctor\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Doctor\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"Doctor\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"Doctor\"",
+        "sql": "CREATE TABLE \"public\".\"Doctor\" (\n  \"bio\" text NOT NULL,\n  \"consultationFee\" numeric(10,2) NOT NULL,\n  \"experienceYears\" int4 NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"isActive\" bool DEFAULT true NOT NULL,\n  \"specializationId\" uuid NOT NULL,\n  \"userId\" uuid NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"Doctor\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"Doctor\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"Doctor\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.DoctorTimeOff",
+    "label": "Create table \"DoctorTimeOff\"",
+    "summary": "Creates table \"DoctorTimeOff\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "DoctorTimeOff"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"DoctorTimeOff\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"DoctorTimeOff\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"DoctorTimeOff\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"DoctorTimeOff\"",
+        "sql": "CREATE TABLE \"public\".\"DoctorTimeOff\" (\n  \"doctorId\" uuid NOT NULL,\n  \"endAt\" timestamptz(3) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"reason\" text,\n  \"startAt\" timestamptz(3) NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"DoctorTimeOff\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"DoctorTimeOff\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"DoctorTimeOff\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.Specialization",
+    "label": "Create table \"Specialization\"",
+    "summary": "Creates table \"Specialization\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "Specialization"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"Specialization\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Specialization\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"Specialization\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"Specialization\"",
+        "sql": "CREATE TABLE \"public\".\"Specialization\" (\n  \"description\" text,\n  \"id\" uuid NOT NULL,\n  \"name\" text NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"Specialization\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"Specialization\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"Specialization\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.User",
+    "label": "Create table \"User\"",
+    "summary": "Creates table \"User\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "User"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"User\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"User\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"User\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"User\"",
+        "sql": "CREATE TABLE \"public\".\"User\" (\n  \"createdAt\" timestamptz(3) NOT NULL,\n  \"email\" text NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"name\" text NOT NULL,\n  \"passwordHash\" text NOT NULL,\n  \"phone\" text,\n  \"role\" text NOT NULL,\n  \"updatedAt\" timestamptz(3) NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"User_role_check_a2be600f\" CHECK (\"role\" IN ('PATIENT', 'DOCTOR', 'ADMIN'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"User\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"User\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"User\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "unique.Appointment.Appointment_doctorId_startAt_key",
+    "label": "Add unique constraint on \"Appointment\" (doctorId, startAt)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "Appointment_doctorId_startAt_key",
+        "table": "Appointment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"Appointment_doctorId_startAt_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Appointment_doctorId_startAt_key",
+          "public",
+          "\"public\".\"Appointment\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"Appointment_doctorId_startAt_key\" on \"Appointment\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"Appointment_doctorId_startAt_key\"",
+        "sql": "ALTER TABLE \"public\".\"Appointment\" ADD CONSTRAINT \"Appointment_doctorId_startAt_key\" UNIQUE (\"doctorId\", \"startAt\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"Appointment_doctorId_startAt_key\" exists on (doctorId, startAt)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "Appointment_doctorId_startAt_key",
+          "public",
+          "\"public\".\"Appointment\"",
+          "u",
+          "[\"doctorId\",\"startAt\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.Availability.Availability_doctorId_dayOfWeek_startTime_key",
+    "label": "Add unique constraint on \"Availability\" (doctorId, dayOfWeek, startTime)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "Availability_doctorId_dayOfWeek_startTime_key",
+        "table": "Availability"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"Availability_doctorId_dayOfWeek_startTime_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Availability_doctorId_dayOfWeek_startTime_key",
+          "public",
+          "\"public\".\"Availability\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"Availability_doctorId_dayOfWeek_startTime_key\" on \"Availability\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"Availability_doctorId_dayOfWeek_startTime_key\"",
+        "sql": "ALTER TABLE \"public\".\"Availability\" ADD CONSTRAINT \"Availability_doctorId_dayOfWeek_startTime_key\" UNIQUE (\"doctorId\", \"dayOfWeek\", \"startTime\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"Availability_doctorId_dayOfWeek_startTime_key\" exists on (doctorId, dayOfWeek, startTime)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "Availability_doctorId_dayOfWeek_startTime_key",
+          "public",
+          "\"public\".\"Availability\"",
+          "u",
+          "[\"doctorId\",\"dayOfWeek\",\"startTime\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.Doctor.Doctor_userId_key",
+    "label": "Add unique constraint on \"Doctor\" (userId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "Doctor_userId_key",
+        "table": "Doctor"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"Doctor_userId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Doctor_userId_key",
+          "public",
+          "\"public\".\"Doctor\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"Doctor_userId_key\" on \"Doctor\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"Doctor_userId_key\"",
+        "sql": "ALTER TABLE \"public\".\"Doctor\" ADD CONSTRAINT \"Doctor_userId_key\" UNIQUE (\"userId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"Doctor_userId_key\" exists on (userId)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "Doctor_userId_key",
+          "public",
+          "\"public\".\"Doctor\"",
+          "u",
+          "[\"userId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.Specialization.Specialization_name_key",
+    "label": "Add unique constraint on \"Specialization\" (name)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "Specialization_name_key",
+        "table": "Specialization"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"Specialization_name_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Specialization_name_key",
+          "public",
+          "\"public\".\"Specialization\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"Specialization_name_key\" on \"Specialization\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"Specialization_name_key\"",
+        "sql": "ALTER TABLE \"public\".\"Specialization\" ADD CONSTRAINT \"Specialization_name_key\" UNIQUE (\"name\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"Specialization_name_key\" exists on (name)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "Specialization_name_key",
+          "public",
+          "\"public\".\"Specialization\"",
+          "u",
+          "[\"name\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.User.User_email_key",
+    "label": "Add unique constraint on \"User\" (email)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "User_email_key",
+        "table": "User"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"User_email_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "User_email_key",
+          "public",
+          "\"public\".\"User\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"User_email_key\" on \"User\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"User_email_key\"",
+        "sql": "ALTER TABLE \"public\".\"User\" ADD CONSTRAINT \"User_email_key\" UNIQUE (\"email\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"User_email_key\" exists on (email)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "User_email_key",
+          "public",
+          "\"public\".\"User\"",
+          "u",
+          "[\"email\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Appointment.Appointment_doctorId_idx_04369053",
+    "label": "Create index \"Appointment_doctorId_idx_04369053\" on \"Appointment\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Appointment_doctorId_idx_04369053",
+        "table": "Appointment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Appointment_doctorId_idx_04369053\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Appointment_doctorId_idx_04369053\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Appointment_doctorId_idx_04369053\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Appointment_doctorId_idx_04369053\"",
+        "sql": "CREATE INDEX \"Appointment_doctorId_idx_04369053\" ON \"public\".\"Appointment\" (\"doctorId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Appointment_doctorId_idx_04369053\" exists on \"Appointment\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Appointment_doctorId_idx_04369053\"",
+          "i",
+          "I",
+          "\"public\".\"Appointment\"",
+          "btree",
+          "[\"doctorId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Appointment.Appointment_doctorId_startAt_status_idx_9a076411",
+    "label": "Create index \"Appointment_doctorId_startAt_status_idx_9a076411\" on \"Appointment\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Appointment_doctorId_startAt_status_idx_9a076411",
+        "table": "Appointment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Appointment_doctorId_startAt_status_idx_9a076411\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Appointment_doctorId_startAt_status_idx_9a076411\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Appointment_doctorId_startAt_status_idx_9a076411\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Appointment_doctorId_startAt_status_idx_9a076411\"",
+        "sql": "CREATE INDEX \"Appointment_doctorId_startAt_status_idx_9a076411\" ON \"public\".\"Appointment\" (\"doctorId\", \"startAt\", \"status\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Appointment_doctorId_startAt_status_idx_9a076411\" exists on \"Appointment\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Appointment_doctorId_startAt_status_idx_9a076411\"",
+          "i",
+          "I",
+          "\"public\".\"Appointment\"",
+          "btree",
+          "[\"doctorId\",\"startAt\",\"status\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Appointment.Appointment_patientId_idx_e5f07e88",
+    "label": "Create index \"Appointment_patientId_idx_e5f07e88\" on \"Appointment\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Appointment_patientId_idx_e5f07e88",
+        "table": "Appointment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Appointment_patientId_idx_e5f07e88\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Appointment_patientId_idx_e5f07e88\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Appointment_patientId_idx_e5f07e88\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Appointment_patientId_idx_e5f07e88\"",
+        "sql": "CREATE INDEX \"Appointment_patientId_idx_e5f07e88\" ON \"public\".\"Appointment\" (\"patientId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Appointment_patientId_idx_e5f07e88\" exists on \"Appointment\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Appointment_patientId_idx_e5f07e88\"",
+          "i",
+          "I",
+          "\"public\".\"Appointment\"",
+          "btree",
+          "[\"patientId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Appointment.Appointment_patientId_startAt_endAt_idx_89328e97",
+    "label": "Create index \"Appointment_patientId_startAt_endAt_idx_89328e97\" on \"Appointment\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Appointment_patientId_startAt_endAt_idx_89328e97",
+        "table": "Appointment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Appointment_patientId_startAt_endAt_idx_89328e97\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Appointment_patientId_startAt_endAt_idx_89328e97\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Appointment_patientId_startAt_endAt_idx_89328e97\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Appointment_patientId_startAt_endAt_idx_89328e97\"",
+        "sql": "CREATE INDEX \"Appointment_patientId_startAt_endAt_idx_89328e97\" ON \"public\".\"Appointment\" (\"patientId\", \"startAt\", \"endAt\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Appointment_patientId_startAt_endAt_idx_89328e97\" exists on \"Appointment\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Appointment_patientId_startAt_endAt_idx_89328e97\"",
+          "i",
+          "I",
+          "\"public\".\"Appointment\"",
+          "btree",
+          "[\"patientId\",\"startAt\",\"endAt\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Availability.Availability_doctorId_idx_04369053",
+    "label": "Create index \"Availability_doctorId_idx_04369053\" on \"Availability\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Availability_doctorId_idx_04369053",
+        "table": "Availability"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Availability_doctorId_idx_04369053\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Availability_doctorId_idx_04369053\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Availability_doctorId_idx_04369053\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Availability_doctorId_idx_04369053\"",
+        "sql": "CREATE INDEX \"Availability_doctorId_idx_04369053\" ON \"public\".\"Availability\" (\"doctorId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Availability_doctorId_idx_04369053\" exists on \"Availability\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Availability_doctorId_idx_04369053\"",
+          "i",
+          "I",
+          "\"public\".\"Availability\"",
+          "btree",
+          "[\"doctorId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Doctor.Doctor_specializationId_idx_4709f337",
+    "label": "Create index \"Doctor_specializationId_idx_4709f337\" on \"Doctor\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Doctor_specializationId_idx_4709f337",
+        "table": "Doctor"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Doctor_specializationId_idx_4709f337\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Doctor_specializationId_idx_4709f337\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Doctor_specializationId_idx_4709f337\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Doctor_specializationId_idx_4709f337\"",
+        "sql": "CREATE INDEX \"Doctor_specializationId_idx_4709f337\" ON \"public\".\"Doctor\" (\"specializationId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Doctor_specializationId_idx_4709f337\" exists on \"Doctor\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Doctor_specializationId_idx_4709f337\"",
+          "i",
+          "I",
+          "\"public\".\"Doctor\"",
+          "btree",
+          "[\"specializationId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Doctor.Doctor_specializationId_isActive_idx_92cc0819",
+    "label": "Create index \"Doctor_specializationId_isActive_idx_92cc0819\" on \"Doctor\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Doctor_specializationId_isActive_idx_92cc0819",
+        "table": "Doctor"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Doctor_specializationId_isActive_idx_92cc0819\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Doctor_specializationId_isActive_idx_92cc0819\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Doctor_specializationId_isActive_idx_92cc0819\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Doctor_specializationId_isActive_idx_92cc0819\"",
+        "sql": "CREATE INDEX \"Doctor_specializationId_isActive_idx_92cc0819\" ON \"public\".\"Doctor\" (\"specializationId\", \"isActive\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Doctor_specializationId_isActive_idx_92cc0819\" exists on \"Doctor\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Doctor_specializationId_isActive_idx_92cc0819\"",
+          "i",
+          "I",
+          "\"public\".\"Doctor\"",
+          "btree",
+          "[\"specializationId\",\"isActive\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.DoctorTimeOff.DoctorTimeOff_doctorId_idx_04369053",
+    "label": "Create index \"DoctorTimeOff_doctorId_idx_04369053\" on \"DoctorTimeOff\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "DoctorTimeOff_doctorId_idx_04369053",
+        "table": "DoctorTimeOff"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"DoctorTimeOff_doctorId_idx_04369053\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"DoctorTimeOff_doctorId_idx_04369053\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"DoctorTimeOff_doctorId_idx_04369053\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"DoctorTimeOff_doctorId_idx_04369053\"",
+        "sql": "CREATE INDEX \"DoctorTimeOff_doctorId_idx_04369053\" ON \"public\".\"DoctorTimeOff\" (\"doctorId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"DoctorTimeOff_doctorId_idx_04369053\" exists on \"DoctorTimeOff\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"DoctorTimeOff_doctorId_idx_04369053\"",
+          "i",
+          "I",
+          "\"public\".\"DoctorTimeOff\"",
+          "btree",
+          "[\"doctorId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.DoctorTimeOff.DoctorTimeOff_doctorId_startAt_endAt_idx_d38dad9e",
+    "label": "Create index \"DoctorTimeOff_doctorId_startAt_endAt_idx_d38dad9e\" on \"DoctorTimeOff\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "DoctorTimeOff_doctorId_startAt_endAt_idx_d38dad9e",
+        "table": "DoctorTimeOff"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"DoctorTimeOff_doctorId_startAt_endAt_idx_d38dad9e\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"DoctorTimeOff_doctorId_startAt_endAt_idx_d38dad9e\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"DoctorTimeOff_doctorId_startAt_endAt_idx_d38dad9e\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"DoctorTimeOff_doctorId_startAt_endAt_idx_d38dad9e\"",
+        "sql": "CREATE INDEX \"DoctorTimeOff_doctorId_startAt_endAt_idx_d38dad9e\" ON \"public\".\"DoctorTimeOff\" (\"doctorId\", \"startAt\", \"endAt\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"DoctorTimeOff_doctorId_startAt_endAt_idx_d38dad9e\" exists on \"DoctorTimeOff\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"DoctorTimeOff_doctorId_startAt_endAt_idx_d38dad9e\"",
+          "i",
+          "I",
+          "\"public\".\"DoctorTimeOff\"",
+          "btree",
+          "[\"doctorId\",\"startAt\",\"endAt\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.Appointment.Appointment_patientId_fkey",
+    "label": "Add foreign key \"Appointment_patientId_fkey\" on \"Appointment\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "Appointment_patientId_fkey",
+        "table": "Appointment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"Appointment_patientId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Appointment_patientId_fkey",
+          "public",
+          "\"public\".\"Appointment\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"Appointment_patientId_fkey\" on \"Appointment\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"Appointment_patientId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"Appointment\"\nADD CONSTRAINT \"Appointment_patientId_fkey\"\nFOREIGN KEY (\"patientId\")\nREFERENCES \"public\".\"User\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"Appointment_patientId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "Appointment_patientId_fkey",
+          "public",
+          "\"public\".\"Appointment\"",
+          "f",
+          "[\"patientId\"]",
+          "\"public\".\"User\"",
+          "[\"id\"]",
+          "a",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.Appointment.Appointment_doctorId_fkey",
+    "label": "Add foreign key \"Appointment_doctorId_fkey\" on \"Appointment\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "Appointment_doctorId_fkey",
+        "table": "Appointment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"Appointment_doctorId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Appointment_doctorId_fkey",
+          "public",
+          "\"public\".\"Appointment\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"Appointment_doctorId_fkey\" on \"Appointment\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"Appointment_doctorId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"Appointment\"\nADD CONSTRAINT \"Appointment_doctorId_fkey\"\nFOREIGN KEY (\"doctorId\")\nREFERENCES \"public\".\"Doctor\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"Appointment_doctorId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "Appointment_doctorId_fkey",
+          "public",
+          "\"public\".\"Appointment\"",
+          "f",
+          "[\"doctorId\"]",
+          "\"public\".\"Doctor\"",
+          "[\"id\"]",
+          "a",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.Availability.Availability_doctorId_fkey",
+    "label": "Add foreign key \"Availability_doctorId_fkey\" on \"Availability\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "Availability_doctorId_fkey",
+        "table": "Availability"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"Availability_doctorId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Availability_doctorId_fkey",
+          "public",
+          "\"public\".\"Availability\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"Availability_doctorId_fkey\" on \"Availability\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"Availability_doctorId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"Availability\"\nADD CONSTRAINT \"Availability_doctorId_fkey\"\nFOREIGN KEY (\"doctorId\")\nREFERENCES \"public\".\"Doctor\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"Availability_doctorId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "Availability_doctorId_fkey",
+          "public",
+          "\"public\".\"Availability\"",
+          "f",
+          "[\"doctorId\"]",
+          "\"public\".\"Doctor\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.Doctor.Doctor_userId_fkey",
+    "label": "Add foreign key \"Doctor_userId_fkey\" on \"Doctor\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "Doctor_userId_fkey",
+        "table": "Doctor"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"Doctor_userId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Doctor_userId_fkey",
+          "public",
+          "\"public\".\"Doctor\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"Doctor_userId_fkey\" on \"Doctor\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"Doctor_userId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"Doctor\"\nADD CONSTRAINT \"Doctor_userId_fkey\"\nFOREIGN KEY (\"userId\")\nREFERENCES \"public\".\"User\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"Doctor_userId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "Doctor_userId_fkey",
+          "public",
+          "\"public\".\"Doctor\"",
+          "f",
+          "[\"userId\"]",
+          "\"public\".\"User\"",
+          "[\"id\"]",
+          "a",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.Doctor.Doctor_specializationId_fkey",
+    "label": "Add foreign key \"Doctor_specializationId_fkey\" on \"Doctor\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "Doctor_specializationId_fkey",
+        "table": "Doctor"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"Doctor_specializationId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Doctor_specializationId_fkey",
+          "public",
+          "\"public\".\"Doctor\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"Doctor_specializationId_fkey\" on \"Doctor\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"Doctor_specializationId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"Doctor\"\nADD CONSTRAINT \"Doctor_specializationId_fkey\"\nFOREIGN KEY (\"specializationId\")\nREFERENCES \"public\".\"Specialization\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"Doctor_specializationId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "Doctor_specializationId_fkey",
+          "public",
+          "\"public\".\"Doctor\"",
+          "f",
+          "[\"specializationId\"]",
+          "\"public\".\"Specialization\"",
+          "[\"id\"]",
+          "a",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.DoctorTimeOff.DoctorTimeOff_doctorId_fkey",
+    "label": "Add foreign key \"DoctorTimeOff_doctorId_fkey\" on \"DoctorTimeOff\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "DoctorTimeOff_doctorId_fkey",
+        "table": "DoctorTimeOff"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"DoctorTimeOff_doctorId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "DoctorTimeOff_doctorId_fkey",
+          "public",
+          "\"public\".\"DoctorTimeOff\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"DoctorTimeOff_doctorId_fkey\" on \"DoctorTimeOff\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"DoctorTimeOff_doctorId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"DoctorTimeOff\"\nADD CONSTRAINT \"DoctorTimeOff_doctorId_fkey\"\nFOREIGN KEY (\"doctorId\")\nREFERENCES \"public\".\"Doctor\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"DoctorTimeOff_doctorId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "DoctorTimeOff_doctorId_fkey",
+          "public",
+          "\"public\".\"DoctorTimeOff\"",
+          "f",
+          "[\"doctorId\"]",
+          "\"public\".\"Doctor\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  }
+]
