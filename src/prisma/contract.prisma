@@ -22,7 +22,7 @@ model User {
   email                String       @unique
   passwordHash         String
   phone                String?
-  role                 UserRole
+  role                 UserRole     @default(PATIENT)
   createdAt            temporal.CreatedAt
   updatedAt            temporal.UpdatedAt
   doctor               Doctor?
@@ -40,7 +40,7 @@ model Doctor {
   id                Uuid           @id @onCreate(uuid())
   userId            Uuid           @unique
   specializationId  Uuid
-  bio               String
+  bio               String?
   experienceYears   Int
   consultationFee   Decimal(precision: 10, scale: 2)
   isActive          Boolean        @default(true)
@@ -59,10 +59,14 @@ model Availability {
   dayOfWeek            Int
   startTime            Time
   endTime              Time
-  slotDurationMinutes  Int    @default(15)
+  slotDurationMinutes  Int    @default(20)
   doctor               Doctor @relation(fields: [doctorId], references: [id], onDelete: Cascade)
 
   @@unique([doctorId, dayOfWeek, startTime])
+  // dayOfWeek follows JavaScript Date.getDay(): 0 = Sunday ... 6 = Saturday.
+  @@check(expression: sql`"dayOfWeek" BETWEEN 0 AND 6`, name: "availability_day_of_week_range")
+  @@check(expression: sql`"startTime" < "endTime"`, name: "availability_time_order")
+  @@check(expression: sql`"slotDurationMinutes" > 0`, name: "availability_slot_duration_positive")
 }
 
 model DoctorTimeOff {
@@ -88,7 +92,10 @@ model Appointment {
   patient    User              @relation("PatientAppointments", fields: [patientId], references: [id])
   doctor     Doctor            @relation("DoctorAppointments", fields: [doctorId], references: [id])
 
-  @@unique([doctorId, startAt])
+  // One active booking per doctor slot. CANCELLED rows are excluded so a
+  // cancelled slot can be booked again.
+  @@index([doctorId, startAt], unique: true, where: sql`status <> 'CANCELLED'`, name: "appointment_doctor_slot_active")
+  @@check(expression: sql`"endAt" = "startAt" + interval '20 minutes'`, name: "appointment_duration_20_minutes")
   @@index([patientId, startAt, endAt])
   @@index([doctorId, startAt, status])
 }

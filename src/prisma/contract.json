@@ -302,7 +302,7 @@
           "Doctor": {
             "fields": {
               "bio": {
-                "nullable": false,
+                "nullable": true,
                 "type": {
                   "codecId": "pg/text@1",
                   "kind": "scalar"
@@ -753,6 +753,11 @@
                   "expression": "\"status\" IN ('BOOKED', 'CANCELLED', 'COMPLETED')",
                   "name": "Appointment_status_check_6b8cfc56",
                   "prefix": "Appointment_status_check"
+                },
+                {
+                  "expression": "\"endAt\" = \"startAt\" + interval '20 minutes'",
+                  "name": "appointment_duration_20_minutes_419a6d44",
+                  "prefix": "appointment_duration_20_minutes"
                 }
               ],
               "columns": {
@@ -895,6 +900,16 @@
                   "name": "Appointment_patientId_startAt_endAt_idx_89328e97",
                   "prefix": "Appointment_patientId_startAt_endAt_idx",
                   "unique": false
+                },
+                {
+                  "columns": [
+                    "doctorId",
+                    "startAt"
+                  ],
+                  "name": "appointment_doctor_slot_active_5fc481ee",
+                  "prefix": "appointment_doctor_slot_active",
+                  "unique": true,
+                  "where": "status <> 'CANCELLED'"
                 }
               ],
               "primaryKey": {
@@ -902,16 +917,26 @@
                   "id"
                 ]
               },
-              "uniques": [
-                {
-                  "columns": [
-                    "doctorId",
-                    "startAt"
-                  ]
-                }
-              ]
+              "uniques": []
             },
             "Availability": {
+              "checks": [
+                {
+                  "expression": "\"dayOfWeek\" BETWEEN 0 AND 6",
+                  "name": "availability_day_of_week_range_6489bd54",
+                  "prefix": "availability_day_of_week_range"
+                },
+                {
+                  "expression": "\"slotDurationMinutes\" > 0",
+                  "name": "availability_slot_duration_positive_cfbfffab",
+                  "prefix": "availability_slot_duration_positive"
+                },
+                {
+                  "expression": "\"startTime\" < \"endTime\"",
+                  "name": "availability_time_order_dde88cb9",
+                  "prefix": "availability_time_order"
+                }
+              ],
               "columns": {
                 "dayOfWeek": {
                   "codecId": "pg/int4@1",
@@ -938,7 +963,7 @@
                   "dataType": "pg/int4",
                   "default": {
                     "kind": "literal",
-                    "value": 15
+                    "value": 20
                   },
                   "nullable": false
                 },
@@ -1000,7 +1025,7 @@
                 "bio": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
-                  "nullable": false
+                  "nullable": true
                 },
                 "consultationFee": {
                   "codecId": "pg/numeric@1",
@@ -1276,6 +1301,10 @@
                 "role": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": "PATIENT"
+                  },
                   "nullable": false,
                   "valueSet": {
                     "entityKind": "valueSet",
@@ -1332,7 +1361,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "533ca0a4cde9eeac5764ecdc4c273ecaaaf2fc2f6da41ec92936454f53fa7ac8"
+    "storageHash": "0d4b0c647e27f377896ba50a21ab3ac81d36c6dfa7d47ef296a12aded97fe96f"
   },
   "execution": {
     "executionHash": "e1f0462634171fa2bafb7d17c8aa6a8b2d1d62d72cf626aada1c85a4c5afed4e",
